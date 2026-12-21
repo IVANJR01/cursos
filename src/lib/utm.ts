@@ -1,41 +1,55 @@
-export type UtmFields = {
+export type Attribution = {
   utm_source: string
   utm_medium: string
   utm_campaign: string
   utm_content: string
   utm_term: string
+  fbclid: string
+  gclid: string
 }
 
-const KEY = 'tse-utm'
+const KEY = 'tse-attribution'
 
-export function captureUtms(): UtmFields {
-  const empty: UtmFields = {
-    utm_source: '',
-    utm_medium: '',
-    utm_campaign: '',
-    utm_content: '',
-    utm_term: '',
+const empty = (): Attribution => ({
+  utm_source: '',
+  utm_medium: '',
+  utm_campaign: '',
+  utm_content: '',
+  utm_term: '',
+  fbclid: '',
+  gclid: '',
+})
+
+function readStored(): Attribution | null {
+  try {
+    const raw = sessionStorage.getItem(KEY)
+    if (!raw) return null
+    return { ...empty(), ...JSON.parse(raw) }
+  } catch {
+    return null
   }
-  if (typeof window === 'undefined') return empty
+}
+
+/** Grava a origem só na primeira entrada. Navegações seguintes reutilizam o valor. */
+export function captureUtms(): Attribution {
+  if (typeof window === 'undefined') return empty()
+  const stored = readStored()
+  if (stored) return stored
 
   const params = new URLSearchParams(window.location.search)
-  const fromUrl: UtmFields = {
+  const first: Attribution = {
     utm_source: params.get('utm_source') ?? '',
     utm_medium: params.get('utm_medium') ?? '',
     utm_campaign: params.get('utm_campaign') ?? '',
     utm_content: params.get('utm_content') ?? '',
     utm_term: params.get('utm_term') ?? '',
+    fbclid: params.get('fbclid') ?? '',
+    gclid: params.get('gclid') ?? '',
   }
-  const hasAny = Object.values(fromUrl).some(Boolean)
   try {
-    if (hasAny) {
-      sessionStorage.setItem(KEY, JSON.stringify(fromUrl))
-      return fromUrl
-    }
-    const stored = sessionStorage.getItem(KEY)
-    if (stored) return { ...empty, ...JSON.parse(stored) }
+    sessionStorage.setItem(KEY, JSON.stringify(first))
   } catch {
     /* ignore */
   }
-  return fromUrl
+  return first
 }

@@ -5,7 +5,7 @@ const steps = [
   { n: '01', icon: MessageSquareText, t: 'Entre em contato', d: 'Chame nossa equipe pelo WhatsApp.' },
   { n: '02', icon: UserCheck, t: 'Informe sua situação escolar', d: 'Conte até qual série você estudou.' },
   { n: '03', icon: ClipboardCheck, t: 'Receba orientação', d: 'Sobre os requisitos e a modalidade adequada.' },
-  { n: '04', icon: Route, t: 'Siga o processo', d: 'Conforme as regras da instituição autorizada.' },
+  { n: '04', icon: Route, t: 'Siga o processo', d: 'Conforme as regras da instituição responsável, depois de conferir os dados publicados.' },
 ]
 
 export function HowItWorks() {

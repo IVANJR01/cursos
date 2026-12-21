@@ -1,5 +1,10 @@
 const KEY = 'tse-cookie-consent'
-export type Consent = 'accepted' | 'rejected' | null
+
+export type CookiePreference = {
+  essential: true
+  analytics: boolean
+  marketing: boolean
+}
 
 declare global {
   interface Window {
@@ -14,34 +19,46 @@ let gaId = ''
 let pixelId = ''
 
 export function setTrackingIds(ga: string, pixel: string) {
-  gaId = ga
-  pixelId = pixel
+  gaId = ga.trim()
+  pixelId = pixel.trim()
 }
 
-export function getConsent(): Consent {
+export function getConsent(): CookiePreference | null {
   try {
-    const v = localStorage.getItem(KEY)
-    return v === 'accepted' || v === 'rejected' ? v : null
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return null
+    if (raw === 'accepted') return { essential: true, analytics: true, marketing: true }
+    if (raw === 'rejected') return { essential: true, analytics: false, marketing: false }
+    const parsed = JSON.parse(raw) as Partial<CookiePreference>
+    return {
+      essential: true,
+      analytics: Boolean(parsed.analytics),
+      marketing: Boolean(parsed.marketing),
+    }
   } catch {
     return null
   }
 }
 
-export function setConsent(v: Exclude<Consent, null>) {
+export function setConsent(pref: Omit<CookiePreference, 'essential'>) {
+  const next: CookiePreference = { essential: true, analytics: pref.analytics, marketing: pref.marketing }
   try {
-    localStorage.setItem(KEY, v)
+    localStorage.setItem(KEY, JSON.stringify(next))
   } catch {
-    /* navegação privada: ignora */
+    /* navegação privada */
   }
-  if (v === 'accepted') loadTrackers()
+  loadTrackers()
 }
 
-let loaded = false
-export function loadTrackers() {
-  if (loaded || getConsent() !== 'accepted') return
-  loaded = true
+let gaLoaded = false
+let pixelLoaded = false
 
-  if (gaId) {
+export function loadTrackers() {
+  const consent = getConsent()
+  if (!consent) return
+
+  if (consent.analytics && gaId && !gaLoaded) {
+    gaLoaded = true
     const s = document.createElement('script')
     s.async = true
     s.src = `https://www.googletagmanager.com/gtag/js?id=${gaId}`
@@ -55,7 +72,8 @@ export function loadTrackers() {
     window.gtag('config', gaId, { anonymize_ip: true })
   }
 
-  if (pixelId) {
+  if (consent.marketing && pixelId && !pixelLoaded) {
+    pixelLoaded = true
     const f = window
     if (!f.fbq) {
       const n = function (...args: unknown[]) {
@@ -81,7 +99,8 @@ export function loadTrackers() {
 }
 
 export function trackLead(source: string) {
-  if (getConsent() !== 'accepted') return
-  window.gtag?.('event', 'generate_lead', { method: 'whatsapp', source })
-  window.fbq?.('track', 'Contact', { source })
+  const consent = getConsent()
+  if (!consent) return
+  if (consent.analytics) window.gtag?.('event', 'generate_lead', { method: 'whatsapp', source })
+  if (consent.marketing) window.fbq?.('track', 'Contact', { source })
 }

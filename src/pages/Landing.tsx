@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Benefits } from '../components/Benefits'
 import { ContactForm } from '../components/ContactForm'
 import { FAQ } from '../components/FAQ'
@@ -19,15 +20,17 @@ import { useReveal } from '../components/ui'
 export function Landing() {
   const [privacy, setPrivacy] = useState(false)
   const [cookies, setCookies] = useState(false)
+  const location = useLocation()
   useReveal()
   useEffect(() => {
-    const id = window.location.hash.slice(1)
+    const id = location.hash.slice(1)
     if (id) document.getElementById(id)?.scrollIntoView()
-  }, [])
+  }, [location.hash])
 
   return (
-    <>
+    <div className="bg-navy">
       <Header />
+      <CookieBanner forceOpen={cookies} onClose={() => setCookies(false)} belowHeader />
       <main>
         <Hero />
         <TrustBar />
@@ -45,8 +48,7 @@ export function Landing() {
       <Footer onOpenPrivacy={() => setPrivacy(true)} onOpenCookies={() => setCookies(true)} />
       <FloatingWhatsApp />
       <MobileStickyBar />
-      <CookieBanner forceOpen={cookies} onClose={() => setCookies(false)} />
       <PrivacyModal open={privacy} onClose={() => setPrivacy(false)} />
-    </>
+    </div>
   )
 }

@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { SITE } from '../config/site'
 import { supabase } from '../lib/supabase'
-import { setTrackingIds } from '../lib/tracking'
-import { setWhatsAppNumber } from '../lib/whatsapp'
+import { loadTrackers, setTrackingIds } from '../lib/tracking'
+import { setWhatsAppDefaultMessage, setWhatsAppNumber } from '../lib/whatsapp'
 
 export type SiteSettings = {
   brand_name: string
@@ -18,6 +18,8 @@ export type SiteSettings = {
   certificate_consult_url: string
   ga_measurement_id: string
   meta_pixel_id: string
+  whatsapp_default_message: string
+  cookie_banner_text: string
 }
 
 const emptySettings: SiteSettings = {
@@ -34,6 +36,8 @@ const emptySettings: SiteSettings = {
   certificate_consult_url: '',
   ga_measurement_id: '',
   meta_pixel_id: '',
+  whatsapp_default_message: '',
+  cookie_banner_text: '',
 }
 
 type Ctx = {
@@ -75,7 +79,9 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
         const next = { ...emptySettings, ...data }
         setSettings(next)
         setWhatsAppNumber(next.whatsapp_number)
+        setWhatsAppDefaultMessage(next.whatsapp_default_message)
         setTrackingIds(next.ga_measurement_id, next.meta_pixel_id)
+        loadTrackers()
       } else {
         setWhatsAppNumber('')
       }

@@ -111,7 +111,7 @@ export function Hero() {
             <CTAButton source="hero-principal" href="/cursos" size="lg" icon={<ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />}>
               Quero concluir meus estudos
             </CTAButton>
-            <CTAButton source="hero-consultor" variant="secondary" size="lg" icon={<WhatsAppIcon className="h-5 w-5" />}>
+            <CTAButton source="hero-consultor" href="/#contato" variant="secondary" size="lg" icon={<WhatsAppIcon className="h-5 w-5" />}>
               Falar com um consultor
             </CTAButton>
           </div>

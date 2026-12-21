@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App'
 import { AuthProvider } from './auth/AuthContext'
+import { PresellProvider } from './catalog/PresellContext'
 import { captureUtms } from './lib/utm'
 import { SiteSettingsProvider } from './settings/SiteSettingsContext'
 
@@ -13,9 +14,11 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <SiteSettingsProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
+        <PresellProvider>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </PresellProvider>
       </SiteSettingsProvider>
     </BrowserRouter>
   </StrictMode>,

@@ -38,9 +38,9 @@ export function CTAButton({
   const sz = size === 'lg' ? 'px-8 py-5 text-base sm:text-lg' : 'px-6 py-4 text-sm sm:text-[15px]'
   return (
     <a
-      href={href ?? getWhatsAppLink(message)}
-      target={href ? undefined : '_blank'}
-      rel={href ? undefined : 'noopener noreferrer'}
+      href={href ?? getWhatsAppLink(message) ?? '/#contato'}
+      target={!href && getWhatsAppLink(message) ? '_blank' : undefined}
+      rel={!href && getWhatsAppLink(message) ? 'noopener noreferrer' : undefined}
       onClick={() => trackLead(source)}
       className={`group inline-flex items-center justify-center gap-2.5 rounded-2xl font-bold uppercase tracking-wide transition-all duration-300 ${sz} ${styles[variant]} ${className}`}
     >

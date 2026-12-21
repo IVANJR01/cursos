@@ -5,7 +5,7 @@ const items = [
   { icon: UserRound, t: 'Atendimento personalizado', d: 'Cada história é única. Analisamos a sua situação escolar com atenção.' },
   { icon: Compass, t: 'Orientação durante o processo', d: 'Você sabe exatamente qual é o próximo passo, do início ao fim.' },
   { icon: FileCheck2, t: 'Informações claras sobre documentação', d: 'Explicamos quais documentos são pedidos, sem letras miúdas.' },
-  { icon: Layers, t: 'Modalidades de conclusão disponíveis', d: 'Conheça as opções oferecidas pela instituição autorizada.' },
+  { icon: Layers, t: 'Modalidades de conclusão disponíveis', d: 'Conheça as opções da sua etapa. Os dados oficiais aparecem quando estiverem cadastrados.' },
   { icon: WhatsAppIcon, t: 'Suporte pelo WhatsApp', d: 'Tire dúvidas de forma rápida, direto pelo celular.' },
   { icon: ClipboardList, t: 'Transparência sobre requisitos', d: 'Você conhece as regras antes de começar, conforme a legislação.' },
 ]

@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Cookie, X } from 'lucide-react'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
+import { Link } from 'react-router-dom'
 import { getConsent, loadTrackers, setConsent, trackLead } from '../lib/tracking'
-import { getWhatsAppLink } from '../lib/whatsapp'
 import { WhatsAppIcon } from './ui'
 
 export function FloatingWhatsApp() {
   return (
     <a
-      href={getWhatsAppLink()}
-      target="_blank"
-      rel="noopener noreferrer"
+      href="/#contato"
       onClick={() => trackLead('botao-flutuante')}
-      aria-label="Conversar pelo WhatsApp"
+      aria-label="Pedir atendimento"
       className="fixed bottom-5 right-5 z-40 hidden h-16 w-16 sm:grid place-items-center rounded-full bg-whatsapp text-white shadow-[0_12px_30px_-6px_rgba(37,211,102,0.7)] transition hover:scale-105"
     >
       <span className="absolute inset-0 animate-pulseRing rounded-full bg-whatsapp" aria-hidden />
@@ -42,12 +40,10 @@ export function MobileStickyBar() {
           className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-sun/40 px-2 py-2 text-center leading-tight text-sun"
         >
           <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Ensino Médio</span>
-          <span className="text-sm font-extrabold">Matricule-se</span>
+          <span className="text-sm font-extrabold">Ver curso</span>
         </a>
         <a
-          href={getWhatsAppLink()}
-          target="_blank"
-          rel="noopener noreferrer"
+          href="/#contato"
           onClick={() => trackLead('barra-mobile')}
           className="relative flex flex-[1.6] items-center justify-center gap-2 overflow-hidden rounded-2xl bg-whatsapp px-3 py-3.5 text-[15px] font-extrabold uppercase tracking-wide text-white shadow-[0_8px_24px_-6px_rgba(37,211,102,0.7)]"
         >
@@ -58,8 +54,11 @@ export function MobileStickyBar() {
   )
 }
 
-export function CookieBanner({ forceOpen, onClose }: { forceOpen: boolean; onClose: () => void }) {
+export function CookieBanner({ forceOpen, onClose, belowHeader = false }: { forceOpen: boolean; onClose: () => void; belowHeader?: boolean }) {
+  const { settings } = useSiteSettings()
   const [visible, setVisible] = useState(false)
+  const [analytics, setAnalytics] = useState(false)
+  const [marketing, setMarketing] = useState(false)
   useEffect(() => {
     if (getConsent() === null) setVisible(true)
     else loadTrackers()
@@ -69,26 +68,48 @@ export function CookieBanner({ forceOpen, onClose }: { forceOpen: boolean; onClo
   }, [forceOpen])
 
   if (!visible) return null
-  const choose = (v: 'accepted' | 'rejected') => {
-    setConsent(v)
+
+  const save = async (next: { analytics: boolean; marketing: boolean }) => {
+    setConsent(next)
     setVisible(false)
     onClose()
+    const { supabase } = await import('../lib/supabase')
+    if (!supabase) return
+    await supabase.rpc('record_cookie_consent', {
+      p_analytics: next.analytics,
+      p_marketing: next.marketing,
+      p_text: `analytics=${next.analytics}; marketing=${next.marketing}`,
+      p_page_path: window.location.pathname,
+    })
   }
+
   return (
     <div role="dialog" aria-live="polite" aria-label="Aviso de cookies"
-      className="fixed inset-x-3 bottom-24 z-50 sm:bottom-3 mx-auto max-w-xl rounded-2xl border border-navy/10 bg-white p-4 shadow-2xl sm:rounded-3xl sm:p-5 sm:bottom-6 sm:left-6 sm:right-auto">
+      className={`relative z-30 mx-auto max-w-xl rounded-2xl border border-navy/10 bg-white p-4 shadow-2xl sm:rounded-3xl sm:p-5 ${belowHeader ? 'mt-[72px]' : 'mt-4'}`}>
       <div className="flex gap-3">
         <Cookie className="h-6 w-6 shrink-0 text-electric" />
         <p className="text-xs text-navy/75 sm:text-sm">
-          Usamos cookies para medir visitas e melhorar sua experiência. A análise só é ativada com o seu consentimento.
+          {settings.cookie_banner_text || 'Cookies essenciais mantêm o site funcionando. Analytics e marketing só são ativados com a sua escolha.'}{' '}
+          <Link to="/privacidade" className="font-semibold text-electric underline">Privacidade</Link>
+          {' · '}
+          <Link to="/termos" className="font-semibold text-electric underline">Termos</Link>
         </p>
       </div>
+      <label className="mt-3 flex items-center gap-2 text-xs text-navy/70">
+        <input type="checkbox" checked disabled /> Essenciais
+      </label>
+      <label className="mt-2 flex items-center gap-2 text-xs text-navy/70">
+        <input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} /> Analytics
+      </label>
+      <label className="mt-2 flex items-center gap-2 text-xs text-navy/70">
+        <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} /> Marketing
+      </label>
       <div className="mt-3 flex gap-2">
-        <button type="button" onClick={() => choose('rejected')} className="flex-1 rounded-xl border border-navy/15 px-4 py-2.5 text-sm font-semibold text-navy hover:bg-mist">
-          Recusar
+        <button type="button" onClick={() => void save({ analytics: false, marketing: false })} className="flex-1 rounded-xl border border-navy/15 px-4 py-2.5 text-sm font-semibold text-navy hover:bg-mist">
+          Só essenciais
         </button>
-        <button type="button" onClick={() => choose('accepted')} className="flex-1 rounded-xl bg-electric px-4 py-2.5 text-sm font-bold text-white hover:bg-electric-600">
-          Aceitar
+        <button type="button" onClick={() => void save({ analytics, marketing })} className="flex-1 rounded-xl bg-electric px-4 py-2.5 text-sm font-bold text-white hover:bg-electric-600">
+          Salvar escolhas
         </button>
       </div>
     </div>
