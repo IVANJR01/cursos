@@ -34,6 +34,7 @@ export function Footer({ onOpenPrivacy, onOpenCookies }: { onOpenPrivacy: () => 
             <li><Link to="/cursos" className="hover:text-white">Cursos</Link></li>
             <li><Link to="/aluno" className="hover:text-white">Área do aluno</Link></li>
             <li><a href="/#como-funciona" className="hover:text-white">Como funciona</a></li>
+            <li><a href="/#credenciamento" className="hover:text-white">Credenciamento</a></li>
             <li><a href="/#faq" className="hover:text-white">Perguntas frequentes</a></li>
             <li><Link to="/termos" className="hover:text-white">Termos</Link></li>
             <li><Link to="/privacidade" className="hover:text-white">Privacidade</Link></li>

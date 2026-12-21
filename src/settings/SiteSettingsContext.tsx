@@ -22,6 +22,7 @@ export type SiteSettings = {
   cookie_banner_text: string
   cookie_banner_enabled: boolean
   site_url: string
+  transparency_intro: string
   presell_copy: Record<string, string>
 }
 
@@ -43,6 +44,7 @@ const emptySettings: SiteSettings = {
   cookie_banner_text: '',
   cookie_banner_enabled: true,
   site_url: '',
+  transparency_intro: '',
   presell_copy: {},
 }
 
@@ -79,14 +81,20 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
         setLoading(false)
         return
       }
-      const { data } = await supabase
+      const baseColumns = 'brand_name, whatsapp_number, contact_email, city_uf, instagram_url, certifying_institution_name, cnpj, authorization_act, authorization_modality, authorization_consult_url, certificate_consult_url, ga_measurement_id, meta_pixel_id, whatsapp_default_message, cookie_banner_text, cookie_banner_enabled, site_url, presell_copy'
+      const withIntro = await supabase
         .from('site_settings')
-        .select('brand_name, whatsapp_number, contact_email, city_uf, instagram_url, certifying_institution_name, cnpj, authorization_act, authorization_modality, authorization_consult_url, certificate_consult_url, ga_measurement_id, meta_pixel_id, whatsapp_default_message, cookie_banner_text, cookie_banner_enabled, site_url, presell_copy')
+        .select(`${baseColumns}, transparency_intro`)
         .eq('id', 1)
         .maybeSingle()
+      const fallback = withIntro.error
+        ? await supabase.from('site_settings').select(baseColumns).eq('id', 1).maybeSingle()
+        : null
+      const data = withIntro.error ? fallback?.data : withIntro.data
       if (!alive) return
       if (data) {
-        const next = { ...emptySettings, ...data }
+        const row = data as Partial<SiteSettings>
+        const next = { ...emptySettings, ...row, transparency_intro: row.transparency_intro ?? '' }
         setSettings(next)
         setWhatsAppNumber(next.whatsapp_number)
         setWhatsAppDefaultMessage(next.whatsapp_default_message)

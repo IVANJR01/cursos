@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { Accreditation } from '../components/Accreditation'
 import { FAQ } from '../components/FAQ'
 import { FinalCTA } from '../components/FinalCTA'
 import { Footer } from '../components/Footer'
@@ -51,6 +52,7 @@ export function Landing() {
         <TrustBar />
         <HowItWorks />
         <Objections />
+        <Accreditation />
         <Testimonials />
         <FAQ />
         <FinalCTA />
