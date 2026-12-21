@@ -20,7 +20,7 @@ export function Courses() {
         { id: 'local-fundamental', slug: 'ensino-fundamental', title: 'Ensino Fundamental', summary: 'Orientação para conclusão do Ensino Fundamental.', stage: 'fundamental', checkoutAvailable: false },
         { id: 'local-medio', slug: 'ensino-medio', title: 'Ensino Médio', summary: 'Orientação para conclusão do Ensino Médio.', stage: 'medio', checkoutAvailable: false },
       ])
-      setError('O catálogo completo será carregado quando o Supabase do novo projeto estiver configurado.')
+      setError('O catálogo completo aparece assim que os cursos forem publicados.')
       return
     }
     const client = supabase
