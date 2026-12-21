@@ -1,0 +1,47 @@
+import type { ReactNode } from 'react'
+import { NavLink } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
+
+const links = [
+  { to: '/admin', label: 'Painel', end: true },
+  { to: '/admin/leads', label: 'Leads' },
+  { to: '/admin/matriculas', label: 'Matrículas' },
+  { to: '/admin/financeiro', label: 'Financeiro' },
+  { to: '/admin/documentos', label: 'Documentos' },
+  { to: '/admin/cursos', label: 'Cursos' },
+  { to: '/admin/depoimentos', label: 'Depoimentos' },
+  { to: '/admin/configuracoes', label: 'Configurações', admin: true },
+  { to: '/admin/equipe', label: 'Equipe', admin: true },
+  { to: '/admin/auditoria', label: 'Auditoria', admin: true },
+]
+
+export function AdminShell({ title, children }: { title: string; children: ReactNode }) {
+  const { profile, signOut } = useAuth()
+  const visible = links.filter((link) => !link.admin || profile?.role === 'admin')
+  return (
+    <div className="min-h-screen bg-mist">
+      <header className="bg-navy px-4 py-4 text-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+          <p className="font-extrabold">Painel</p>
+          <button type="button" className="text-sm text-white/80" onClick={() => void signOut()}>Sair</button>
+        </div>
+        <nav className="mx-auto mt-3 flex max-w-6xl gap-2 overflow-x-auto pb-1" aria-label="Painel administrativo">
+          {visible.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) => `whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold ${isActive ? 'bg-sun text-navy' : 'bg-white/10 text-white'}`}
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <h1 className="text-3xl font-extrabold text-navy">{title}</h1>
+        <div className="mt-6">{children}</div>
+      </main>
+    </div>
+  )
+}

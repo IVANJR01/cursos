@@ -67,7 +67,7 @@ export function CookieBanner({ forceOpen, onClose, belowHeader = false }: { forc
     if (forceOpen) setVisible(true)
   }, [forceOpen])
 
-  if (!visible) return null
+  if (!visible || settings.cookie_banner_enabled === false) return null
 
   const save = async (next: { analytics: boolean; marketing: boolean }) => {
     setConsent(next)

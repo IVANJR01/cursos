@@ -11,6 +11,7 @@ export function RequireStudent() {
   if (!ready) return <Loading />
   if (!session) return <Navigate to="/entrar" replace state={{ from: location.pathname }} />
   if (!profile) return <Loading />
+  if (profile.is_active === false) return <Navigate to="/" replace />
   if (isStaff(profile.role)) return <Navigate to="/admin" replace />
   if (profile.role !== 'aluno') return <Navigate to="/" replace />
   return <Outlet />
@@ -22,6 +23,6 @@ export function RequireStaff() {
   if (!ready) return <Loading />
   if (!session) return <Navigate to="/entrar" replace state={{ from: location.pathname }} />
   if (!profile) return <Loading />
-  if (!isStaff(profile.role)) return <Navigate to="/aluno" replace />
+  if (profile.is_active === false || !isStaff(profile.role)) return <Navigate to="/aluno" replace />
   return <Outlet />
 }

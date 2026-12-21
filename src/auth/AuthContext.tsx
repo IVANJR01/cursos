@@ -10,6 +10,7 @@ export type Profile = {
   full_name: string
   phone: string
   role: AppRole
+  is_active: boolean
 }
 
 type AuthCtx = {
@@ -29,7 +30,7 @@ async function loadProfile(userId: string): Promise<Profile | null> {
   if (!supabase) return null
   const { data } = await supabase
     .from('profiles')
-    .select('id, email, full_name, phone, role')
+    .select('id, email, full_name, phone, role, is_active')
     .eq('id', userId)
     .maybeSingle()
   return (data as Profile | null) ?? null
