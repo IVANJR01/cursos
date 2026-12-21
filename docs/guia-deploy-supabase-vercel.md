@@ -23,6 +23,7 @@ Depois de cada merge, o próximo PR precisa continuar apontando para a `main` ou
 4. `supabase/migrations/20261221200000_fase4_aluno.sql`
 5. `supabase/migrations/20261221210000_fase5_admin.sql`
 6. `supabase/migrations/20261221220000_fase6_hardening.sql`
+7. `supabase/migrations/20261221230000_fase7_payment_methods.sql` — somente depois do merge da Fase 7, no projeto `jyxutxxdhmtphjdptkfd`.
 
 Não execute `supabase/legacy/schema-zip-descartado.sql`.
 

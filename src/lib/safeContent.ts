@@ -1,5 +1,18 @@
 const VIDEO_HOSTS = ['youtube.com', 'www.youtube.com', 'youtu.be', 'player.vimeo.com', 'vimeo.com', 'www.vimeo.com']
 
+const SECRET_CONFIG_KEYS = [
+  'access_token',
+  'secret',
+  'secret_key',
+  'api_key',
+  'private_key',
+  'webhook_secret',
+  'client_secret',
+  'service_role',
+  'mp_access_token',
+  'mp_webhook_secret',
+]
+
 export function safeHttpUrl(value: string): string | null {
   try {
     const url = new URL(value)
@@ -8,6 +21,45 @@ export function safeHttpUrl(value: string): string | null {
   } catch {
     return null
   }
+}
+
+/** Links de checkout: só https://. Recusa javascript: e http://. */
+export function safeCheckoutUrl(value: string): string | null {
+  const trimmed = value.trim()
+  if (!/^https:\/\//i.test(trimmed)) return null
+  if (/javascript:/i.test(trimmed)) return null
+  try {
+    const url = new URL(trimmed)
+    if (url.protocol !== 'https:') return null
+    if (url.username || url.password) return null
+    if (!url.hostname) return null
+    return url.toString()
+  } catch {
+    return null
+  }
+}
+
+function keyLooksSecret(key: string): boolean {
+  const normalized = key.trim().toLowerCase()
+  if (SECRET_CONFIG_KEYS.includes(normalized)) return true
+  return (
+    normalized.includes('access_token')
+    || normalized.includes('api_key')
+    || normalized.includes('secret_key')
+    || normalized.includes('webhook_secret')
+    || normalized.includes('client_secret')
+    || normalized.includes('private_key')
+    || normalized.includes('service_role')
+  )
+}
+
+/** Recusa nomes de campo secreto em public_config, inclusive aninhados. */
+export function publicConfigHasSecretKeys(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some((item) => publicConfigHasSecretKeys(item))
+  if (!value || typeof value !== 'object') return false
+  return Object.entries(value as Record<string, unknown>).some(([key, child]) => (
+    keyLooksSecret(key) || publicConfigHasSecretKeys(child)
+  ))
 }
 
 export function videoEmbedUrl(value: string): string | null {

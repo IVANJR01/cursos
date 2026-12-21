@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
 import { downloadCsv } from '../../lib/csv'
 import { supabase } from '../../lib/supabase'
 import { AdminShell } from './AdminShell'
@@ -15,6 +17,7 @@ type Payment = {
 }
 
 export function AdminFinance() {
+  const { profile } = useAuth()
   const [rows, setRows] = useState<Payment[]>([])
   const [status, setStatus] = useState('')
   const [provider, setProvider] = useState('')
@@ -43,11 +46,12 @@ export function AdminFinance() {
 
   const review = async (id: string, approve: boolean) => {
     if (!supabase) return
-    const { error: rpcError } = await supabase.rpc('review_pix_payment', {
-      p_payment_id: id,
-      p_approve: approve,
-      p_reason: reason[id] ?? '',
-    })
+    const payload = { p_payment_id: id, p_approve: approve, p_reason: reason[id] ?? '' }
+    const reviewed = await supabase.rpc('review_manual_payment', payload)
+    const missingRpc = Boolean(reviewed.error && /review_manual_payment|schema cache|Could not find/i.test(reviewed.error.message))
+    const rpcError = missingRpc
+      ? (await supabase.rpc('review_pix_payment', payload)).error
+      : reviewed.error
     if (rpcError) setError(rpcError.message)
     else {
       setError('')
@@ -57,6 +61,12 @@ export function AdminFinance() {
 
   return (
     <AdminShell title="Financeiro">
+      {profile?.role === 'admin' && (
+        <p className="mb-4 text-sm text-navy/70">
+          Cadastro das formas de pagamento:{' '}
+          <Link to="/admin/pagamentos" className="font-bold text-electric">abrir Pagamentos</Link>
+        </p>
+      )}
       <div className="mb-4 flex flex-wrap gap-2">
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-xl border border-navy/10 px-3 py-2 text-sm">
           <option value="">Todos os status</option>
@@ -65,6 +75,7 @@ export function AdminFinance() {
         <select value={provider} onChange={(e) => setProvider(e.target.value)} className="rounded-xl border border-navy/10 px-3 py-2 text-sm">
           <option value="">Todos os provedores</option>
           <option value="pix_manual">Pix manual</option>
+          <option value="external_link">Link externo</option>
           <option value="mercadopago">Mercado Pago</option>
         </select>
         <button
@@ -83,7 +94,7 @@ export function AdminFinance() {
             <p className="font-bold text-navy">{row.status} · {row.provider || 'pagamento'}</p>
             <p className="text-sm text-navy/70">{row.amount_cents > 0 ? (row.amount_cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'Valor indisponível'}</p>
             {row.proof_storage_path && <button type="button" className="mt-2 text-sm font-bold text-electric" onClick={() => void openProof(row.proof_storage_path)}>Ver comprovante</button>}
-            {row.provider === 'pix_manual' && row.status === 'pendente' && (
+            {(row.provider === 'pix_manual' || row.provider === 'external_link') && row.status === 'pendente' && (
               <div className="mt-3 space-y-2">
                 <input value={reason[row.id] ?? ''} onChange={(e) => setReason((prev) => ({ ...prev, [row.id]: e.target.value }))} placeholder="Motivo da recusa" className="w-full rounded-xl border border-navy/10 px-3 py-2 text-sm" />
                 <div className="flex gap-2">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { AdminShell } from './AdminShell'
@@ -78,6 +79,11 @@ export function AdminSettings() {
   return (
     <AdminShell title="Configurações">
       {missing.length > 0 && <p className="mb-4 rounded-2xl bg-sun/30 p-3 text-sm text-navy">Campos obrigatórios em branco: {missing.join(', ')}.</p>}
+      <p className="mb-4 text-sm text-navy/70">
+        Formas de pagamento do checkout:{' '}
+        <Link to="/admin/pagamentos" className="font-bold text-electric">abrir Pagamentos</Link>
+        . Pix e Mercado Pago desta tela continuam como reserva enquanto a lista nova estiver vazia.
+      </p>
       <div className="grid gap-3 rounded-2xl bg-white p-4 shadow-card">
         {field('site_name', 'Nome do site')}
         {field('site_url', 'URL do site')}

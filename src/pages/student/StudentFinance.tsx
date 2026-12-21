@@ -38,6 +38,11 @@ export function StudentFinance() {
           <Link to={`/matricula/${slugs[row.course_id]}`} className="font-bold text-electric">Retomar pagamento</Link>
         </p>
       ))}
+      {payments.some((payment) => payment.provider === 'external_link' && payment.status === 'pendente') && (
+        <p className="mb-4 rounded-2xl bg-white p-4 text-sm text-navy/80 shadow-card">
+          Pagamento por link externo continua pendente. Abrir o link ou voltar dele não aprova a matrícula. A equipe confere o comprovante e o pagamento.
+        </p>
+      )}
       {payments.length === 0 && <p className="text-navy/70">Nenhum pagamento registrado.</p>}
       <ul className="grid gap-3">
         {payments.map((payment) => (

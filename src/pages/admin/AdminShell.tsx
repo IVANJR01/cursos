@@ -7,6 +7,7 @@ const links = [
   { to: '/admin/leads', label: 'Leads' },
   { to: '/admin/matriculas', label: 'Matrículas' },
   { to: '/admin/financeiro', label: 'Financeiro' },
+  { to: '/admin/pagamentos', label: 'Pagamentos', admin: true },
   { to: '/admin/documentos', label: 'Documentos' },
   { to: '/admin/cursos', label: 'Cursos' },
   { to: '/admin/depoimentos', label: 'Depoimentos' },
