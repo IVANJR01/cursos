@@ -40,6 +40,7 @@ const field =
 
 export function ContactForm({ onOpenPrivacy }: { onOpenPrivacy: () => void }) {
   const [submitError, setSubmitError] = useState('')
+  const [savedWithoutWhatsApp, setSavedWithoutWhatsApp] = useState(false)
   const {
     register,
     handleSubmit,
@@ -57,10 +58,12 @@ export function ContactForm({ onOpenPrivacy }: { onOpenPrivacy: () => void }) {
         fullName: data.nome,
         phone: data.telefone,
         stageInterest: data.etapa,
+        courseSlug: data.etapa === 'Ensino Fundamental' ? 'ensino-fundamental' : data.etapa === 'Ensino Médio' ? 'ensino-medio' : '',
         source: 'formulario',
         consentText: CONSENT_TEXT,
       })
-      openWhatsApp(msg, 'formulario')
+      const opened = openWhatsApp(msg, 'formulario')
+      if (!opened) setSavedWithoutWhatsApp(true)
     } catch {
       setSubmitError('Não foi possível registrar seu contato. Tente de novo em instantes.')
     }
@@ -79,6 +82,12 @@ export function ContactForm({ onOpenPrivacy }: { onOpenPrivacy: () => void }) {
           subtitle="Preencha em 30 segundos. O contato é registrado e, em seguida, você segue para o WhatsApp."
         />
 
+        {savedWithoutWhatsApp ? (
+          <div className="rounded-[28px] border border-white/10 bg-white p-6 text-navy shadow-2xl sm:p-8" role="status">
+            <p className="text-lg font-extrabold">Atendimento registrado</p>
+            <p className="mt-2 text-sm text-navy/70">Recebemos seu contato. A equipe retorna assim que o canal de atendimento estiver disponível.</p>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="reveal rounded-[28px] border border-white/10 bg-white p-6 shadow-2xl sm:p-8">
           <div className="space-y-5">
             <div>
@@ -142,6 +151,7 @@ export function ContactForm({ onOpenPrivacy }: { onOpenPrivacy: () => void }) {
             </p>
           </div>
         </form>
+        )}
       </div>
     </section>
   )

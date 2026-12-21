@@ -3,7 +3,12 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { PublicShell } from './PublicShell'
 
-type Course = { id: string; slug: string; title: string; summary: string }
+type Course = { id: string; slug: string; title: string; summary: string; stage?: string }
+
+const stageLabel: Record<string, string> = {
+  fundamental: 'Ensino Fundamental',
+  medio: 'Ensino Médio',
+}
 type Checkout = { checkout_available: boolean; price_cents: number }
 
 export function CourseDetail() {
@@ -24,11 +29,13 @@ export function CourseDetail() {
           slug: 'ensino-fundamental',
           title: 'Ensino Fundamental',
           summary: 'Orientação para conclusão do Ensino Fundamental. O catálogo completo aparece quando o Supabase do novo projeto estiver configurado.',
+          stage: 'fundamental',
         },
         'ensino-medio': {
           id: 'local-medio',
           slug: 'ensino-medio',
           title: 'Ensino Médio',
+          stage: 'medio',
           summary: 'Orientação para conclusão do Ensino Médio. O pagamento direto só aparece com preço e meio de pagamento configurados.',
         },
       }
@@ -41,7 +48,7 @@ export function CourseDetail() {
       return
     }
     void (async () => {
-      const { data } = await supabase.from('courses').select('id, slug, title, summary').eq('slug', slug).eq('published', true).maybeSingle()
+      const { data } = await supabase.from('courses').select('id, slug, title, summary, stage').eq('slug', slug).eq('published', true).maybeSingle()
       if (!data) {
         setMissing(true)
         return
@@ -69,10 +76,11 @@ export function CourseDetail() {
 
   return (
     <PublicShell title={course.title}>
+      {course.stage && <p className="mb-2 text-xs font-bold uppercase tracking-wider text-electric">{stageLabel[course.stage] ?? course.stage}</p>}
       <p className="text-navy/70">{course.summary}</p>
       {canPay ? (
         <Link to={`/matricula/${course.slug}`} className="mt-6 inline-flex rounded-2xl bg-navy px-6 py-3 font-bold text-white">
-          Ir para a matrícula
+          Pré-matrícula
         </Link>
       ) : (
         <div className="mt-6 rounded-2xl bg-sun/20 p-4 text-sm text-navy">

@@ -1,3 +1,6 @@
+import { ArrowRight } from 'lucide-react'
+import { CTAButton } from './ui'
+
 export function FinalCTA() {
   return (
     <section className="bg-white px-4 py-16 sm:py-24">
@@ -12,6 +15,11 @@ export function FinalCTA() {
           <p className="mx-auto mt-5 max-w-xl text-base text-white/80 sm:text-xl">
             Não deixe que uma etapa inacabada impeça você de buscar seus objetivos.
           </p>
+          <div className="mt-8">
+            <CTAButton source="cta-final" href="/#contato" size="lg" icon={<ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />}>
+              Quero receber orientação
+            </CTAButton>
+          </div>
         </div>
       </div>
     </section>

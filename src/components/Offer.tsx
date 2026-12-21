@@ -1,7 +1,6 @@
 import { ArrowRight, BadgeCheck, LifeBuoy, Zap, CalendarClock, FileSearch, Laptop, ListChecks, Mail, ShieldCheck, Trophy } from 'lucide-react'
 import { OFERTA_MEDIO } from '../config/site'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
-import { getWhatsAppLink, MESSAGES } from '../lib/whatsapp'
 import { trackLead } from '../lib/tracking'
 
 const stepsReady = [
@@ -29,9 +28,11 @@ export function Offer() {
 
       <div className="container-x relative">
         <div className="reveal mx-auto max-w-3xl text-center">
-          <span className="eyebrow border-sun/40 bg-sun text-navy">Ensino Médio · Prova online</span>
+          <span className="eyebrow border-sun/40 bg-sun text-navy">{institutionReady ? 'Ensino Médio · Prova online' : 'Ensino Médio'}</span>
           <h2 className="mt-5 text-[2.2rem] font-extrabold leading-[1.05] text-white sm:text-5xl lg:text-6xl">
-            Termine o Ensino Médio com <span className="text-gradient-sun animate-shine">uma prova online</span>
+            {institutionReady
+              ? <>Termine o Ensino Médio com <span className="text-gradient-sun animate-shine">uma prova online</span></>
+              : <>Termine o Ensino Médio com <span className="text-gradient-sun animate-shine">orientação clara</span></>}
           </h2>
           <p className="mt-4 text-base text-white/70 sm:mt-5 sm:text-xl">
             {institutionReady
@@ -43,12 +44,12 @@ export function Offer() {
         {/* números grandes */}
         <div className="reveal mx-auto mt-8 grid max-w-4xl grid-cols-3 gap-3 sm:gap-6">
           {[
-            { n: String(OFERTA_MEDIO.questoes), l: 'questões de múltipla escolha' },
-            { n: 'Online', l: 'de onde você estiver' },
+            { n: institutionReady ? String(OFERTA_MEDIO.questoes) : '—', l: institutionReady ? 'questões de múltipla escolha' : 'avaliação descrita após o cadastro institucional' },
+            { n: institutionReady ? 'Web' : 'Chat', l: institutionReady ? 'de onde você estiver' : 'orientação antes de qualquer etapa' },
             { n: institutionReady ? String(OFERTA_MEDIO.prazoDiasUteis) : '—', l: institutionReady ? 'prazo informado pela instituição' : 'prazo publicado após o cadastro institucional' },
           ].map((x) => (
             <div key={x.l} className="rounded-2xl border border-white/10 bg-white/[0.04] px-2 py-4 sm:rounded-3xl text-center backdrop-blur sm:p-8">
-              <p className="font-display text-[2rem] font-extrabold leading-none text-sun sm:text-6xl">{x.n}</p>
+              <p className="break-words font-display text-[1.65rem] font-extrabold leading-none text-sun sm:text-6xl">{x.n}</p>
               <p className="mt-2 text-xs font-medium leading-snug text-white/70 sm:text-base">{x.l}</p>
             </div>
           ))}
@@ -154,9 +155,7 @@ export function Offer() {
                 Não se sente pronto para a prova? <span className="text-sun">Temos a solução para você!</span>
               </h3>
               <a
-                href={getWhatsAppLink(MESSAGES.medioApoio)}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/#contato"
                 onClick={() => trackLead('apoio-prova')}
                 className="group relative mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-white px-6 py-5 text-base font-extrabold uppercase tracking-wide text-electric transition hover:-translate-y-0.5"
               >

@@ -40,7 +40,7 @@ export function Header() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-        scrolled || open ? 'border-b border-white/10 bg-navy/85 backdrop-blur-xl' : 'bg-transparent'
+        open || scrolled ? 'border-b border-white/10 bg-navy' : 'bg-navy/95'
       }`}
     >
       <div className="container-x flex h-[72px] items-center justify-between">
@@ -71,7 +71,8 @@ export function Header() {
         </button>
       </div>
       {open && (
-        <div className="container-x pb-6 lg:hidden">
+        <div className="fixed inset-x-0 top-[72px] bottom-0 z-50 overflow-y-auto bg-navy lg:hidden">
+        <div className="container-x pb-6">
           <nav className="flex flex-col gap-1" aria-label="Menu móvel">
             {links.map((l) => (
               <a
@@ -90,6 +91,7 @@ export function Header() {
               <Instagram className="h-5 w-5 text-sun" /> Siga no Instagram
             </a>
           )}
+        </div>
         </div>
       )}
     </header>
