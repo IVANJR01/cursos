@@ -38,6 +38,13 @@ Deno.serve(async (req) => {
     .maybeSingle()
 
   if (!enrollment || enrollment.profile_id !== user.id) return json({ error: 'Sem permissão' }, 403)
+
+  const { data: profile } = await admin
+    .from('profiles')
+    .select('role, is_active')
+    .eq('id', user.id)
+    .maybeSingle()
+  if (!profile?.is_active || profile.role !== 'aluno') return json({ error: 'Sem permissão' }, 403)
   if (['ativa', 'concluida', 'cancelada'].includes(enrollment.status)) {
     return json({ error: 'Esta matrícula não aceita novo pagamento' }, 409)
   }

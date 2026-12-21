@@ -19,8 +19,10 @@ let gaId = ''
 let pixelId = ''
 
 export function setTrackingIds(ga: string, pixel: string) {
-  gaId = ga.trim()
-  pixelId = pixel.trim()
+  const nextGa = ga.trim()
+  const nextPixel = pixel.trim()
+  gaId = /^G-[A-Z0-9]+$/.test(nextGa) ? nextGa : ''
+  pixelId = /^\d{5,20}$/.test(nextPixel) ? nextPixel : ''
 }
 
 export function getConsent(): CookiePreference | null {

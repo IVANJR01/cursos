@@ -49,10 +49,9 @@ Deno.serve(async (req) => {
 
   const dataId = String(url.searchParams.get('data.id') ?? body.data?.id ?? '')
   const secret = Deno.env.get('MP_WEBHOOK_SECRET') ?? ''
-  if (secret) {
-    const ok = await validSignature(req, dataId, secret)
-    if (!ok) return new Response('invalid signature', { status: 401 })
-  }
+  if (!secret) return new Response('not configured', { status: 503 })
+  const ok = await validSignature(req, dataId, secret)
+  if (!ok) return new Response('invalid signature', { status: 401 })
 
   const topic = url.searchParams.get('type') ?? url.searchParams.get('topic') ?? body.type ?? ''
   if (topic && topic !== 'payment') return new Response('ignored', { status: 200 })
