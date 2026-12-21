@@ -1,6 +1,6 @@
 # Termine Seus Estudos
 
-Landing e base da plataforma (Fases 1 a 6).
+Landing e base da plataforma (Fases 1 a 8).
 
 ## Configuração
 
@@ -20,6 +20,6 @@ npm test
 
 Rotas: `/`, `/cursos`, `/cursos/:slug`, `/matricula/:slug`, `/entrar`, `/recuperar-senha`, `/aluno/*`, `/admin/*`, `/admin/pagamentos`, `/termos`, `/privacidade`.
 
-Checklists: `docs/fase-1-validacao.md`, `docs/fase-2-validacao.md`, `docs/fase-3-validacao.md`, `docs/fase-4-validacao.md`, `docs/fase-5-validacao.md`, `docs/fase-6-qa-seguranca.md` e `docs/fase-7-pagamentos-admin.md`. Deploy: `docs/guia-deploy-supabase-vercel.md` e `docs/checklist-dominio-proprio.md`.
+Checklists: `docs/fase-1-validacao.md`, `docs/fase-2-validacao.md`, `docs/fase-3-validacao.md`, `docs/fase-4-validacao.md`, `docs/fase-5-validacao.md`, `docs/fase-6-qa-seguranca.md`, `docs/fase-7-pagamentos-admin.md` e `docs/fase-8-design-conversao.md`. Deploy: `docs/guia-deploy-supabase-vercel.md` e `docs/checklist-dominio-proprio.md`.
 
 Não execute `supabase/legacy/schema-zip-descartado.sql`.

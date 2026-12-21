@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useExpressLead } from '../conversion/ExpressLeadContext'
+import { checkoutDisplayOpen, formatOfferPrice } from '../lib/checkout'
+import { parseCheckoutMethods } from '../lib/paymentMethods'
 import { supabase } from '../lib/supabase'
 import { PublicShell } from './PublicShell'
 
-type Course = { id: string; slug: string; title: string; summary: string; stage: string; checkoutAvailable: boolean }
+type Course = { id: string; slug: string; title: string; summary: string; stage: string; checkoutAvailable: boolean; priceCents: number }
 
 const stageLabel: Record<string, string> = {
   fundamental: 'Ensino Fundamental',
@@ -11,16 +14,19 @@ const stageLabel: Record<string, string> = {
 }
 
 export function Courses() {
+  const { openLead } = useExpressLead()
   const [courses, setCourses] = useState<Course[]>([])
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!supabase) {
       setCourses([
-        { id: 'local-fundamental', slug: 'ensino-fundamental', title: 'Ensino Fundamental', summary: 'Orientação para conclusão do Ensino Fundamental.', stage: 'fundamental', checkoutAvailable: false },
-        { id: 'local-medio', slug: 'ensino-medio', title: 'Ensino Médio', summary: 'Orientação para conclusão do Ensino Médio.', stage: 'medio', checkoutAvailable: false },
+        { id: 'local-fundamental', slug: 'ensino-fundamental', title: 'Ensino Fundamental', summary: 'Orientação para conclusão do Ensino Fundamental.', stage: 'fundamental', checkoutAvailable: false, priceCents: 0 },
+        { id: 'local-medio', slug: 'ensino-medio', title: 'Ensino Médio', summary: 'Orientação para conclusão do Ensino Médio.', stage: 'medio', checkoutAvailable: false, priceCents: 0 },
       ])
       setError('O catálogo completo aparece assim que os cursos forem publicados.')
+      setLoading(false)
       return
     }
     const client = supabase
@@ -28,39 +34,53 @@ export function Courses() {
       const { data, error: err } = await client.from('courses').select('id, slug, title, summary, stage').eq('published', true).order('sort_order')
       if (err) {
         setError('Não foi possível carregar os cursos.')
+        setLoading(false)
         return
       }
       const next: Course[] = []
       for (const row of data ?? []) {
         const { data: offer } = await client.from('offers').select('slug').eq('course_id', row.id).eq('active', true).maybeSingle()
         let checkoutAvailable = false
+        let priceCents = 0
         if (offer?.slug) {
           const { data: status } = await client.rpc('checkout_status', { p_offer_slug: offer.slug })
-          checkoutAvailable = Boolean(status?.checkout_available) && Number(status?.price_cents ?? 0) > 0
+          const price = Number(status?.price_cents ?? 0)
+          const { data: methodsPayload } = await client.rpc('get_checkout_payment_methods', { p_course_id: row.id })
+          const methods = parseCheckoutMethods(methodsPayload)
+          checkoutAvailable = Boolean(status?.checkout_available) && checkoutDisplayOpen(price, methods)
+          priceCents = checkoutAvailable ? price : 0
         }
-        next.push({ ...row, checkoutAvailable })
+        next.push({ ...row, checkoutAvailable, priceCents })
       }
       setCourses(next)
+      setLoading(false)
     })()
   }, [])
 
   return (
     <PublicShell title="Cursos">
       {error && <p className="mb-4 text-sm text-navy/70">{error}</p>}
+      {loading && <p className="text-navy/70">Carregando cursos…</p>}
       <ul className="grid gap-4">
-        {courses.map((course) => (
-          <li key={course.slug} className="rounded-3xl bg-white p-6 shadow-card">
+        {courses.map((course) => {
+          const price = formatOfferPrice(course.priceCents)
+          return (
+          <li key={course.slug} className="rounded-2xl bg-white p-6 shadow-card">
             <p className="text-xs font-bold uppercase tracking-wider text-electric">{stageLabel[course.stage] ?? course.stage}</p>
             <h2 className="mt-1 text-xl font-extrabold text-navy">{course.title}</h2>
             <p className="mt-2 text-sm text-navy/70">{course.summary}</p>
+            <p className="mt-3 text-sm font-bold text-navy">{price ?? 'Consulte condições'}</p>
             <div className="mt-4 flex flex-wrap gap-4">
               <Link to={`/cursos/${course.slug}`} className="font-bold text-electric">Ver detalhes</Link>
-              <Link to={course.checkoutAvailable ? `/matricula/${course.slug}` : '/#contato'} className="font-bold text-navy">
-                {course.checkoutAvailable ? 'Pré-matrícula' : 'Pedir orientação'}
-              </Link>
+              {course.checkoutAvailable ? (
+                <Link to={`/matricula/${course.slug}`} className="font-bold text-navy">Ir para a matrícula</Link>
+              ) : (
+                <button type="button" className="font-bold text-navy" onClick={() => openLead({ courseSlug: course.slug, source: 'cursos' })}>Pedir orientação</button>
+              )}
             </div>
           </li>
-        ))}
+          )
+        })}
       </ul>
     </PublicShell>
   )

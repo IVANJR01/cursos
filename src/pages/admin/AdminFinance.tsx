@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import { AdminWhatsAppActions } from '../../components/AdminWhatsAppActions'
 import { downloadCsv } from '../../lib/csv'
 import { supabase } from '../../lib/supabase'
 import { AdminShell } from './AdminShell'
@@ -19,6 +20,7 @@ type Payment = {
 export function AdminFinance() {
   const { profile } = useAuth()
   const [rows, setRows] = useState<Payment[]>([])
+  const [contacts, setContacts] = useState<Record<string, { name: string; phone: string; courseTitle: string }>>({})
   const [status, setStatus] = useState('')
   const [provider, setProvider] = useState('')
   const [reason, setReason] = useState<Record<string, string>>({})
@@ -27,7 +29,30 @@ export function AdminFinance() {
   const load = async () => {
     if (!supabase) return
     const { data } = await supabase.from('payments').select('id, status, provider, amount_cents, proof_storage_path, rejection_reason, created_at, enrollment_id').order('created_at', { ascending: false })
-    setRows((data ?? []) as Payment[])
+    const payments = (data ?? []) as Payment[]
+    setRows(payments)
+    const enrollmentIds = [...new Set(payments.map((row) => row.enrollment_id).filter(Boolean))]
+    if (enrollmentIds.length === 0) {
+      setContacts({})
+      return
+    }
+    const { data: enrollments } = await supabase.from('enrollments').select('id, profile_id, course_id').in('id', enrollmentIds)
+    const profileIds = [...new Set((enrollments ?? []).map((row) => row.profile_id))]
+    const courseIds = [...new Set((enrollments ?? []).map((row) => row.course_id))]
+    const { data: profiles } = profileIds.length ? await supabase.from('profiles').select('id, full_name, phone').in('id', profileIds) : { data: [] }
+    const { data: courses } = courseIds.length ? await supabase.from('courses').select('id, title').in('id', courseIds) : { data: [] }
+    const profileMap = Object.fromEntries((profiles ?? []).map((row) => [row.id, row]))
+    const courseMap = Object.fromEntries((courses ?? []).map((row) => [row.id, row.title]))
+    const next: Record<string, { name: string; phone: string; courseTitle: string }> = {}
+    for (const enrollment of enrollments ?? []) {
+      const person = profileMap[enrollment.profile_id]
+      next[enrollment.id] = {
+        name: person?.full_name ?? '',
+        phone: person?.phone ?? '',
+        courseTitle: courseMap[enrollment.course_id] ?? '',
+      }
+    }
+    setContacts(next)
   }
 
   useEffect(() => { void load() }, [])
@@ -104,6 +129,13 @@ export function AdminFinance() {
               </div>
             )}
             {row.rejection_reason && <p className="mt-2 text-sm text-red-600">{row.rejection_reason}</p>}
+            <AdminWhatsAppActions
+              phone={contacts[row.enrollment_id]?.phone ?? ''}
+              name={contacts[row.enrollment_id]?.name ?? ''}
+              courseTitle={contacts[row.enrollment_id]?.courseTitle ?? ''}
+              enrollmentId={row.enrollment_id}
+              rejectionReason={row.rejection_reason}
+            />
           </li>
         ))}
       </ul>

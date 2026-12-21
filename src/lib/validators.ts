@@ -28,6 +28,20 @@ export function maskPhone(v: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
 }
 
+/** Máscara de WhatsApp brasileiro: (DD) 9XXXX-XXXX */
+export function maskWhatsApp(v: string) {
+  const d = onlyDigits(v).slice(0, 11)
+  if (d.length === 0) return ''
+  if (d.length <= 2) return `(${d}`
+  if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
+}
+
+export function isValidWhatsApp(v: string) {
+  const d = onlyDigits(v)
+  return d.length === 11 && d[2] === '9'
+}
+
 /** Idade em anos completos a partir de 'AAAA-MM-DD' */
 export function ageFrom(dateISO: string): number {
   const b = new Date(dateISO + 'T00:00:00')

@@ -5,6 +5,8 @@ import './index.css'
 import App from './App'
 import { AuthProvider } from './auth/AuthContext'
 import { PresellProvider } from './catalog/PresellContext'
+import { ExpressLeadDrawer } from './components/ExpressLeadDrawer'
+import { ExpressLeadProvider } from './conversion/ExpressLeadContext'
 import { captureUtms } from './lib/utm'
 import { SiteSettingsProvider } from './settings/SiteSettingsContext'
 
@@ -16,7 +18,10 @@ createRoot(document.getElementById('root')!).render(
       <SiteSettingsProvider>
         <PresellProvider>
           <AuthProvider>
-            <App />
+            <ExpressLeadProvider>
+              <App />
+              <ExpressLeadDrawer />
+            </ExpressLeadProvider>
           </AuthProvider>
         </PresellProvider>
       </SiteSettingsProvider>

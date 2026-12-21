@@ -35,14 +35,14 @@ export function CTAButton({
   /** Quando informado, o botão vai para este link em vez do WhatsApp */
   href?: string
 }) {
-  const sz = size === 'lg' ? 'px-8 py-5 text-base sm:text-lg' : 'px-6 py-4 text-sm sm:text-[15px]'
+  const sz = size === 'lg' ? 'btn-touch px-8 text-base sm:text-lg' : 'btn-touch px-6 text-sm sm:text-[15px]'
   return (
     <a
       href={href ?? getWhatsAppLink(message) ?? '/#contato'}
       target={!href && getWhatsAppLink(message) ? '_blank' : undefined}
       rel={!href && getWhatsAppLink(message) ? 'noopener noreferrer' : undefined}
       onClick={() => trackLead(source)}
-      className={`group inline-flex items-center justify-center gap-2.5 rounded-2xl font-bold uppercase tracking-wide transition-all duration-300 ${sz} ${styles[variant]} ${className}`}
+      className={`group inline-flex items-center justify-center gap-2.5 rounded-2xl font-bold uppercase tracking-wide transition ${sz} ${styles[variant]} ${className}`}
     >
       {children}
       {icon}
