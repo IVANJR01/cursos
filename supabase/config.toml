@@ -1,0 +1,6 @@
+# Configuração local das Edge Functions. O deploy usa o projeto novo.
+[functions.create-mp-preference]
+verify_jwt = true
+
+[functions.mp-webhook]
+verify_jwt = false
