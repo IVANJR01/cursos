@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { storedLeadId } from '../lib/leads'
+import { checkoutUnlocked } from '../lib/checkout'
 import { supabase } from '../lib/supabase'
 import { captureUtms } from '../lib/utm'
 import { PublicShell } from './PublicShell'
@@ -61,7 +62,7 @@ export function Enroll() {
         return
       }
       const { data: status } = await client.rpc('checkout_status', { p_offer_slug: offer.slug })
-      const available = Boolean(status?.checkout_available) && Number(status?.price_cents ?? 0) > 0
+      const available = checkoutUnlocked(Boolean(status?.checkout_available), Number(status?.price_cents ?? 0))
       if (!available) {
         setPay({ checkout_available: false, price_cents: 0 })
         setMessage('O checkout direto está oculto porque o preço ou o meio de pagamento ainda não foi configurado. Use o atendimento para seguir.')
@@ -114,7 +115,7 @@ export function Enroll() {
     }
     const { data: instructions, error: payError } = await supabase.rpc('checkout_instructions', { p_enrollment_id: data.enrollment_id })
     setBusy(false)
-    if (payError || !instructions?.checkout_available || Number(instructions.price_cents ?? 0) <= 0) {
+    if (payError || !checkoutUnlocked(Boolean(instructions?.checkout_available), Number(instructions?.price_cents ?? 0))) {
       setMessage('O checkout não está disponível agora. Fale com o atendimento.')
       setPay({ checkout_available: false, price_cents: 0 })
       return

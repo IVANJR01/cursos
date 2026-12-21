@@ -28,7 +28,7 @@ export function Landing() {
   }, [location.hash])
 
   return (
-    <div className="bg-navy">
+    <div className="bg-navy pb-28 sm:pb-0">
       <Header />
       <CookieBanner forceOpen={cookies} onClose={() => setCookies(false)} belowHeader />
       <main>

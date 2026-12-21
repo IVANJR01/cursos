@@ -1,14 +1,21 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { Route, Routes } from 'react-router-dom'
 import { RequireStaff, RequireStudent } from './auth/guards'
-import { AdminArea } from './pages/AdminArea'
 import { CourseDetail } from './pages/CourseDetail'
 import { Courses } from './pages/Courses'
 import { Enroll } from './pages/Enroll'
 import { Landing } from './pages/Landing'
 import { Privacy, Terms } from './pages/Legal'
+import { NotFound } from './pages/NotFound'
 import { ResetPassword } from './pages/ResetPassword'
 import { SignIn } from './pages/SignIn'
-import { StudentArea } from './pages/StudentArea'
+
+const AdminArea = lazy(() => import('./pages/AdminArea').then((module) => ({ default: module.AdminArea })))
+const StudentArea = lazy(() => import('./pages/StudentArea').then((module) => ({ default: module.StudentArea })))
+
+function AreaFallback() {
+  return <p className="p-10 text-center text-navy/60">Carregando…</p>
+}
 
 export default function App() {
   return (
@@ -22,12 +29,12 @@ export default function App() {
       <Route path="/termos" element={<Terms />} />
       <Route path="/privacidade" element={<Privacy />} />
       <Route element={<RequireStudent />}>
-        <Route path="/aluno/*" element={<StudentArea />} />
+        <Route path="/aluno/*" element={<Suspense fallback={<AreaFallback />}><StudentArea /></Suspense>} />
       </Route>
       <Route element={<RequireStaff />}>
-        <Route path="/admin/*" element={<AdminArea />} />
+        <Route path="/admin/*" element={<Suspense fallback={<AreaFallback />}><AdminArea /></Suspense>} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }
