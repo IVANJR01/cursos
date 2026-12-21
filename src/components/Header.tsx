@@ -1,0 +1,97 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { GraduationCap, Instagram, Menu, X } from 'lucide-react'
+import { useSiteSettings } from '../settings/SiteSettingsContext'
+
+const links = [
+  { href: '/#ensino-medio-online', label: 'Ensino Médio online' },
+  { href: '/cursos', label: 'Cursos' },
+  { href: '/#como-funciona', label: 'Como funciona' },
+  { href: '/#faq', label: 'Dúvidas' },
+  { href: '/aluno', label: 'Área do aluno' },
+]
+
+export function Logo({ light = true }: { light?: boolean }) {
+  const { settings } = useSiteSettings()
+  return (
+    <Link to="/" className="flex items-center gap-2.5" aria-label={settings.brand_name}>
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-electric to-electric-600 shadow-blue">
+        <GraduationCap className="h-5 w-5 text-sun" />
+      </span>
+      <span className={`font-display text-[17px] font-extrabold leading-none ${light ? 'text-white' : 'text-navy'}`}>
+        {settings.brand_name}
+      </span>
+    </Link>
+  )
+}
+
+export function Header() {
+  const { settings } = useSiteSettings()
+  const [scrolled, setScrolled] = useState(false)
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  return (
+    <header
+      className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
+        scrolled || open ? 'border-b border-white/10 bg-navy/85 backdrop-blur-xl' : 'bg-transparent'
+      }`}
+    >
+      <div className="container-x flex h-[72px] items-center justify-between">
+        <Logo />
+        <nav className="hidden items-center gap-8 lg:flex" aria-label="Principal">
+          {links.map((l) => (
+            <a key={l.href} href={l.href} className="text-sm font-medium text-white/75 transition hover:text-white">
+              {l.label}
+            </a>
+          ))}
+        </nav>
+        <div className="hidden items-center gap-3 lg:flex">
+          {settings.instagram_url && (
+            <a href={settings.instagram_url} target="_blank" rel="noopener noreferrer" aria-label="Instagram"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-white/15 text-white/80 transition hover:border-sun hover:text-sun">
+              <Instagram className="h-5 w-5" />
+            </a>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="grid h-11 w-11 place-items-center rounded-xl border border-white/15 text-white lg:hidden"
+          aria-label={open ? 'Fechar menu' : 'Abrir menu'}
+          aria-expanded={open}
+        >
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </div>
+      {open && (
+        <div className="container-x pb-6 lg:hidden">
+          <nav className="flex flex-col gap-1" aria-label="Menu móvel">
+            {links.map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                onClick={() => setOpen(false)}
+                className="rounded-xl px-3 py-3 text-base font-medium text-white/85 hover:bg-white/5"
+              >
+                {l.label}
+              </a>
+            ))}
+          </nav>
+          {settings.instagram_url && (
+            <a href={settings.instagram_url} target="_blank" rel="noopener noreferrer"
+              className="mt-2 flex items-center gap-2 rounded-xl px-3 py-3 text-base font-medium text-white/85 hover:bg-white/5">
+              <Instagram className="h-5 w-5 text-sun" /> Siga no Instagram
+            </a>
+          )}
+        </div>
+      )}
+    </header>
+  )
+}
