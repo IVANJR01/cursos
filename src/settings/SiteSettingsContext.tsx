@@ -1,0 +1,100 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { SITE } from '../config/site'
+import { supabase } from '../lib/supabase'
+import { setTrackingIds } from '../lib/tracking'
+import { setWhatsAppNumber } from '../lib/whatsapp'
+
+export type SiteSettings = {
+  brand_name: string
+  whatsapp_number: string
+  contact_email: string
+  city_uf: string
+  instagram_url: string
+  certifying_institution_name: string
+  cnpj: string
+  authorization_act: string
+  authorization_modality: string
+  authorization_consult_url: string
+  certificate_consult_url: string
+  ga_measurement_id: string
+  meta_pixel_id: string
+}
+
+const emptySettings: SiteSettings = {
+  brand_name: SITE.brandName,
+  whatsapp_number: '',
+  contact_email: '',
+  city_uf: '',
+  instagram_url: '',
+  certifying_institution_name: '',
+  cnpj: '',
+  authorization_act: '',
+  authorization_modality: '',
+  authorization_consult_url: '',
+  certificate_consult_url: '',
+  ga_measurement_id: '',
+  meta_pixel_id: '',
+}
+
+type Ctx = {
+  settings: SiteSettings
+  loading: boolean
+  institutionReady: boolean
+}
+
+const SiteSettingsContext = createContext<Ctx>({
+  settings: emptySettings,
+  loading: true,
+  institutionReady: false,
+})
+
+export function institutionIsReady(s: SiteSettings): boolean {
+  return Boolean(
+    s.certifying_institution_name.trim() &&
+      s.cnpj.trim() &&
+      s.authorization_act.trim() &&
+      s.authorization_modality.trim(),
+  )
+}
+
+export function SiteSettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<SiteSettings>(emptySettings)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let alive = true
+    async function load() {
+      if (!supabase) {
+        setWhatsAppNumber('')
+        setLoading(false)
+        return
+      }
+      const { data } = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle()
+      if (!alive) return
+      if (data) {
+        const next = { ...emptySettings, ...data }
+        setSettings(next)
+        setWhatsAppNumber(next.whatsapp_number)
+        setTrackingIds(next.ga_measurement_id, next.meta_pixel_id)
+      } else {
+        setWhatsAppNumber('')
+      }
+      setLoading(false)
+    }
+    void load()
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const value = useMemo(
+    () => ({ settings, loading, institutionReady: institutionIsReady(settings) }),
+    [settings, loading],
+  )
+
+  return <SiteSettingsContext.Provider value={value}>{children}</SiteSettingsContext.Provider>
+}
+
+export function useSiteSettings() {
+  return useContext(SiteSettingsContext)
+}
