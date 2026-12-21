@@ -29,9 +29,15 @@ export function SignIn() {
           e.preventDefault()
           setError('')
           setInfo('')
-          const err = mode === 'entrar' ? await signIn(email, password) : await signUp(email, password, fullName)
-          if (err) setError(err)
-          else if (mode === 'criar') setInfo('Conta criada. Se a confirmação de e-mail estiver ativa, confirme o endereço antes de entrar.')
+          if (mode === 'entrar') {
+            const err = await signIn(email, password)
+            if (err) setError(err)
+            else goNext()
+            return
+          }
+          const result = await signUp(email, password, fullName)
+          if (result.error) setError(result.error)
+          else if (result.needsConfirmation) setInfo('Conta criada. Confirme o e-mail e depois entre. Se a confirmação estiver desligada, você já pode entrar.')
           else goNext()
         }}
       >

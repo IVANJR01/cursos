@@ -15,20 +15,13 @@ export default {
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        soft: '0 10px 40px -12px rgba(7,20,38,0.18)',
-        card: '0 1px 2px rgba(7,20,38,0.06), 0 12px 32px -12px rgba(7,20,38,0.22)',
-        glow: '0 0 0 1px rgba(255,201,40,0.35), 0 12px 40px -8px rgba(255,201,40,0.55)',
-        blue: '0 18px 50px -14px rgba(23,105,255,0.65)',
+        soft: '0 8px 24px -12px rgba(7,20,38,0.16)',
+        card: '0 1px 2px rgba(7,20,38,0.05), 0 10px 24px -16px rgba(7,20,38,0.18)',
+        glow: '0 0 0 1px rgba(255,201,40,0.28), 0 10px 24px -10px rgba(255,201,40,0.4)',
+        blue: '0 12px 28px -14px rgba(23,105,255,0.45)',
       },
-      keyframes: {
-        float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
-        pulseRing: { '0%': { transform: 'scale(1)', opacity: '0.6' }, '100%': { transform: 'scale(1.7)', opacity: '0' } },
-        shine: { '0%': { backgroundPosition: '200% 0' }, '100%': { backgroundPosition: '-200% 0' } },
-      },
-      animation: {
-        float: 'float 6s ease-in-out infinite',
-        pulseRing: 'pulseRing 2s ease-out infinite',
-        shine: 'shine 6s linear infinite',
+      transitionDuration: {
+        fast: '180ms',
       },
     },
   },

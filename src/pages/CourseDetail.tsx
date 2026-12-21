@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useExpressLead } from '../conversion/ExpressLeadContext'
+import { checkoutDisplayOpen, formatOfferPrice } from '../lib/checkout'
+import { parseCheckoutMethods } from '../lib/paymentMethods'
 import { supabase } from '../lib/supabase'
 import { PublicShell } from './PublicShell'
 
@@ -13,8 +16,11 @@ type Checkout = { checkout_available: boolean; price_cents: number }
 
 export function CourseDetail() {
   const { slug = '' } = useParams()
+  const { openLead } = useExpressLead()
   const [course, setCourse] = useState<Course | null>(null)
   const [checkout, setCheckout] = useState<Checkout | null>(null)
+  const [methodCount, setMethodCount] = useState(0)
+  const [methodsReady, setMethodsReady] = useState(false)
   const [missing, setMissing] = useState(false)
 
   useEffect(() => {
@@ -44,6 +50,7 @@ export function CourseDetail() {
       else {
         setCourse(local)
         setCheckout({ checkout_available: false, price_cents: 0 })
+        setMethodsReady(true)
       }
       return
     }
@@ -58,7 +65,10 @@ export function CourseDetail() {
       if (offer?.slug) {
         const { data: status } = await supabase.rpc('checkout_status', { p_offer_slug: offer.slug })
         setCheckout(status as Checkout)
+        const { data: methodsPayload } = await supabase.rpc('get_checkout_payment_methods', { p_course_id: data.id })
+        setMethodCount(parseCheckoutMethods(methodsPayload).length)
       }
+      setMethodsReady(true)
     })()
   }, [slug])
 
@@ -70,23 +80,25 @@ export function CourseDetail() {
     )
   }
 
-  if (!course) return <PublicShell title="Curso"><p>Carregando…</p></PublicShell>
+  if (!course || !methodsReady) return <PublicShell title="Curso"><p>Carregando…</p></PublicShell>
 
-  const canPay = Boolean(checkout?.checkout_available && (checkout.price_cents ?? 0) > 0)
+  const price = formatOfferPrice(checkout?.price_cents ?? 0)
+  const canPay = Boolean(checkout?.checkout_available && checkoutDisplayOpen(checkout.price_cents ?? 0, Array.from({ length: methodCount })))
 
   return (
     <PublicShell title={course.title}>
       {course.stage && <p className="mb-2 text-xs font-bold uppercase tracking-wider text-electric">{stageLabel[course.stage] ?? course.stage}</p>}
       <p className="text-navy/70">{course.summary}</p>
+      <p className="mt-3 font-bold text-navy">{canPay && price ? price : 'Consulte condições'}</p>
       {canPay ? (
-        <Link to={`/matricula/${course.slug}`} className="mt-6 inline-flex rounded-2xl bg-navy px-6 py-3 font-bold text-white">
-          Pré-matrícula
+        <Link to={`/matricula/${course.slug}`} className="btn-touch mt-6 inline-flex items-center rounded-2xl bg-sun px-6 font-extrabold text-navy">
+          Ir para a matrícula
         </Link>
       ) : (
         <div className="mt-6 rounded-2xl bg-sun/20 p-4 text-sm text-navy">
-          O pagamento direto ainda não está disponível para este curso. Fale com a equipe pelo formulário de contato para receber orientação.
+          O pagamento direto ainda não está disponível para este curso. Deixe seus dados para o atendimento.
           <div className="mt-3">
-            <Link to="/#contato" className="font-bold text-electric">Pedir orientação</Link>
+            <button type="button" className="font-bold text-electric" onClick={() => openLead({ courseSlug: course.slug, source: 'curso-detalhe' })}>Pedir orientação</button>
           </div>
         </div>
       )}

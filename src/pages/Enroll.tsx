@@ -1,14 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { ExpressLeadForm } from '../components/ExpressLeadForm'
+import { PaymentMethodsSkeleton } from '../components/Skeleton'
+import { useExpressLead } from '../conversion/ExpressLeadContext'
+import { checkoutDisplayOpen, checkoutUnlocked, formatOfferPrice } from '../lib/checkout'
+import { checkoutHelpWhatsAppMessage, checkoutWhatsAppPayMessage, enrollmentFollowUpWhatsAppMessage, shortEnrollmentId, stageFromSlug } from '../lib/conversion'
 import { storedLeadId } from '../lib/leads'
-import { checkoutDisplayOpen, checkoutUnlocked } from '../lib/checkout'
 import { parseCheckoutMethods, type CheckoutPaymentMethod } from '../lib/paymentMethods'
 import { safeCheckoutUrl } from '../lib/safeContent'
 import { supabase } from '../lib/supabase'
 import { captureUtms } from '../lib/utm'
 import { getWhatsAppLink } from '../lib/whatsapp'
-import { PublicShell } from './PublicShell'
+import { Logo } from '../components/Header'
+import { CookieBanner } from '../components/Overlays'
+import { useSiteSettings } from '../settings/SiteSettingsContext'
 
 type Offer = { id: string; slug: string; title: string; price_cents: number; active: boolean }
 
@@ -59,7 +65,7 @@ function methodsFromInstructions(instructions: Record<string, unknown> | null): 
 async function loadMethods(id: string, price: number, enrollment?: string, offerSlug = '') {
   if (!supabase) return [] as CheckoutPaymentMethod[]
   const { data, error: rpcError } = await supabase.rpc('get_checkout_payment_methods', { p_course_id: id })
-  let next = rpcError ? [] : parseCheckoutMethods(data)
+  let next = rpcError ? [] : parseCheckoutMethods(data).filter((method) => method.ready !== false)
   if (next.length === 0 && enrollment) {
     const { data: instructions } = await supabase.rpc('checkout_instructions', { p_enrollment_id: enrollment })
     next = methodsFromInstructions((instructions ?? null) as Record<string, unknown> | null)
@@ -90,22 +96,29 @@ async function loadMethods(id: string, price: number, enrollment?: string, offer
   return next
 }
 
-const PROOF_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
-const PROOF_EXT: Record<string, string> = {
-  'application/pdf': 'pdf',
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
+function isProofFile(file: File) {
+  return file.type === 'application/pdf' || file.type.startsWith('image/')
+}
+
+function proofExt(file: File) {
+  if (file.type === 'application/pdf') return 'pdf'
+  if (file.type === 'image/png') return 'png'
+  if (file.type === 'image/webp') return 'webp'
+  if (file.type === 'image/jpeg') return 'jpg'
+  return 'img'
 }
 
 export function Enroll() {
   const { slug = '' } = useParams()
   const [params] = useSearchParams()
-  const { ready, session, profile } = useAuth()
+  const { ready, session, profile, signIn, signUp } = useAuth()
+  const { settings } = useSiteSettings()
+  const { openLead } = useExpressLead()
+  const [cookies, setCookies] = useState(false)
   const [courseId, setCourseId] = useState('')
   const [courseTitle, setCourseTitle] = useState('')
   const [offers, setOffers] = useState<Offer[]>([])
-  const [message, setMessage] = useState('Carregando…')
+  const [loading, setLoading] = useState(true)
   const [priceCents, setPriceCents] = useState(0)
   const [methods, setMethods] = useState<CheckoutPaymentMethod[]>([])
   const [checkoutOpen, setCheckoutOpen] = useState(false)
@@ -114,25 +127,40 @@ export function Enroll() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [openedExternal, setOpenedExternal] = useState('')
+  const [proofSent, setProofSent] = useState(false)
+  const [copied, setCopied] = useState('')
+  const [authMode, setAuthMode] = useState<'criar' | 'entrar'>('criar')
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [needsConfirmation, setNeedsConfirmation] = useState(false)
+  const [summaryOpen, setSummaryOpen] = useState(false)
 
-  const lockCheckout = (text: string) => {
+  const priceLabel = formatOfferPrice(priceCents)
+  const step = proofSent || openedExternal ? 3 : enrollmentId ? 2 : 1
+  const locked = !checkoutOpen
+
+  const lockCheckout = () => {
     setCheckoutOpen(false)
     setPriceCents(0)
     setMethods([])
-    setMessage(text)
   }
 
   useEffect(() => {
     captureUtms()
     if (!supabase || !slug) {
-      lockCheckout('A matrícula online ainda não está disponível. Fale com o atendimento para receber orientação.')
+      setCourseTitle(slug === 'ensino-medio' ? 'Ensino Médio' : slug === 'ensino-fundamental' ? 'Ensino Fundamental' : '')
+      lockCheckout()
+      setLoading(false)
       return
     }
     const client = supabase
     void (async () => {
       const { data: course } = await client.from('courses').select('id, title').eq('slug', slug).eq('published', true).maybeSingle()
       if (!course) {
-        setMessage('Curso não encontrado.')
+        setCourseTitle(slug === 'ensino-medio' ? 'Ensino Médio' : slug === 'ensino-fundamental' ? 'Ensino Fundamental' : '')
+        lockCheckout()
+        setLoading(false)
         return
       }
       setCourseId(course.id)
@@ -141,7 +169,8 @@ export function Enroll() {
       setOffers((offerRows ?? []) as Offer[])
       const offer = offerRows?.[0]
       if (!offer) {
-        setMessage('Não há oferta ativa para este curso.')
+        lockCheckout()
+        setLoading(false)
         return
       }
       const { data: status } = await client.rpc('checkout_status', { p_offer_slug: offer.slug })
@@ -149,14 +178,23 @@ export function Enroll() {
       const available = checkoutUnlocked(Boolean(status?.checkout_available), price)
       const nextMethods = available ? await loadMethods(course.id, price, undefined, offer.slug) : []
       if (!available || nextMethods.length === 0) {
-        lockCheckout('O checkout direto está oculto porque o preço ou o meio de pagamento ainda não foi configurado. Use o atendimento para seguir.')
+        lockCheckout()
+        setLoading(false)
         return
       }
-      setPriceCents(0)
+      setPriceCents(price)
+      setMethods(nextMethods)
       setCheckoutOpen(true)
-      setMessage('Entre na sua conta de aluno e aceite os termos para iniciar a matrícula.')
+      setLoading(false)
     })()
   }, [slug])
+
+  useEffect(() => {
+    if (!supabase || !session || !courseId || !checkoutOpen || enrollmentId) return
+    void supabase.from('enrollments').select('id, status').eq('course_id', courseId).maybeSingle().then(({ data }) => {
+      if (data?.id) setEnrollmentId(data.id)
+    })
+  }, [session, courseId, checkoutOpen, enrollmentId])
 
   const start = async () => {
     if (!supabase || !profile || !session || !courseId) return
@@ -194,21 +232,20 @@ export function Enroll() {
     })
     if (startError || !data?.checkout_available || !data?.enrollment_id) {
       setBusy(false)
-      lockCheckout('O checkout direto está oculto porque o preço ou o meio de pagamento ainda não foi configurado. Use o atendimento para seguir.')
+      lockCheckout()
       return
     }
     const price = Number(data.price_cents ?? 0)
     const nextMethods = await loadMethods(courseId, price, data.enrollment_id, offers[0]?.slug ?? '')
     setBusy(false)
     if (!checkoutDisplayOpen(price, nextMethods)) {
-      lockCheckout('O checkout não está disponível agora. Fale com o atendimento.')
+      lockCheckout()
       return
     }
     setEnrollmentId(data.enrollment_id)
     setPriceCents(price)
     setMethods(nextMethods)
     setCheckoutOpen(true)
-    setMessage(`Matrícula de ${courseTitle}. O valor abaixo vem da oferta cadastrada.`)
   }
 
   const payMercadoPago = async () => {
@@ -233,12 +270,12 @@ export function Enroll() {
 
   const uploadProof = async (file: File | undefined) => {
     if (!supabase || !profile || !enrollmentId || !file) return null
-    if (!PROOF_TYPES.includes(file.type) || file.size > 10 * 1024 * 1024) {
-      setError('Envie PDF, JPG, PNG ou WEBP de até 10 MB.')
+    if (!isProofFile(file) || file.size > 10 * 1024 * 1024) {
+      setError('Envie imagem ou PDF de até 10 MB.')
       return null
     }
-    const path = `${profile.id}/${enrollmentId}/${crypto.randomUUID()}.${PROOF_EXT[file.type]}`
-    const uploaded = await supabase.storage.from('payment-proofs').upload(path, file, { contentType: file.type, upsert: false })
+    const path = `${profile.id}/${enrollmentId}/${crypto.randomUUID()}.${proofExt(file)}`
+    const uploaded = await supabase.storage.from('payment-proofs').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false })
     if (uploaded.error) {
       setError('Não foi possível enviar o comprovante.')
       return null
@@ -264,7 +301,7 @@ export function Enroll() {
       setError('O comprovante foi enviado, mas o pagamento não pôde ser registrado.')
       return
     }
-    setMessage('Comprovante recebido. O pagamento fica pendente até a conferência da equipe.')
+    setProofSent(true)
   }
 
   const openExternal = async (method: CheckoutPaymentMethod) => {
@@ -287,7 +324,6 @@ export function Enroll() {
       return
     }
     setOpenedExternal(method.id)
-    setMessage('Pagamento registrado como pendente. Voltar do link não aprova a matrícula. A equipe confere em Financeiro.')
     window.open(safe, '_blank', 'noopener,noreferrer')
   }
 
@@ -310,106 +346,281 @@ export function Enroll() {
       setError('O comprovante foi enviado, mas o pagamento não pôde ser registrado.')
       return
     }
-    setMessage('Comprovante recebido. O pagamento continua pendente até a conferência da equipe. Voltar do link não aprova a matrícula.')
+    setProofSent(true)
   }
 
+  const copyPix = async (key: string) => {
+    try {
+      await navigator.clipboard.writeText(key)
+      setCopied(key)
+    } catch {
+      setError('Não foi possível copiar a chave Pix.')
+    }
+  }
+
+  const helpWa = getWhatsAppLink(checkoutHelpWhatsAppMessage(courseTitle || 'o curso', priceCents))
+  const followWa = enrollmentId ? getWhatsAppLink(enrollmentFollowUpWhatsAppMessage(courseTitle || 'o curso', enrollmentId)) : null
   const retorno = params.get('retorno')
-  const locked = !checkoutOpen
+  const awaitingExternal = Boolean(openedExternal || retorno)
+  const stage = stageFromSlug(slug)
+
+  const summary = useMemo(() => (
+    <aside className="rounded-2xl bg-white p-4 shadow-card lg:sticky lg:top-24">
+      <p className="text-xs font-bold uppercase tracking-wider text-electric">Resumo</p>
+      <h2 className="mt-2 text-xl font-extrabold text-navy">{courseTitle || 'Curso'}</h2>
+      {priceLabel && checkoutOpen && <p className="mt-2 text-2xl font-extrabold text-navy">{priceLabel}</p>}
+      {!priceLabel && <p className="mt-2 text-sm text-navy/70">Consulte condições com o atendimento.</p>}
+      <ol className="mt-4 space-y-2 text-sm text-navy/75">
+        <li className={step >= 1 ? 'font-bold text-navy' : ''}>1. Seus dados</li>
+        <li className={step >= 2 ? 'font-bold text-navy' : ''}>2. Pagamento</li>
+        <li className={step >= 3 ? 'font-bold text-navy' : ''}>3. Comprovante e próximo passo</li>
+      </ol>
+    </aside>
+  ), [checkoutOpen, courseTitle, priceLabel, step])
 
   return (
-    <PublicShell title="Matrícula">
-      <p className="text-navy/70">{courseTitle ? `${courseTitle}. ` : ''}{message}</p>
-      {offers.length > 0 && (
-        <ul className="mt-3 text-sm text-navy/60">
-          {offers.map((offer) => <li key={offer.id}>{offer.title}</li>)}
-        </ul>
-      )}
-      {retorno && <p className="mt-3 text-sm text-navy/70">Retorno do pagamento: {retorno}. Voltar deste endereço não aprova a matrícula. A confirmação depende da conferência da equipe ou do Mercado Pago, quando a API estiver ativa.</p>}
-
-      {ready && !session && message !== 'Carregando…' && !locked && (
-        <p className="mt-4">
-          <Link to="/entrar" state={{ from: `/matricula/${slug}` }} className="font-bold text-electric">Entrar ou criar conta de aluno</Link>
-        </p>
-      )}
-
-      {session && profile?.role === 'aluno' && !locked && !enrollmentId && message !== 'Carregando…' && priceCents === 0 && (
-        <div className="mt-4 space-y-3">
-          <label className="flex items-start gap-2 text-sm text-navy/80">
-            <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
-            <span>Li e aceito os <Link to="/termos" className="font-semibold text-electric">Termos</Link> e a <Link to="/privacidade" className="font-semibold text-electric">Privacidade</Link>.</span>
-          </label>
-          <button type="button" disabled={busy} onClick={() => void start()} className="rounded-2xl bg-navy px-5 py-3 font-bold text-white disabled:opacity-60">
-            Iniciar matrícula
-          </button>
+    <div className="min-h-screen bg-mist">
+      <header className="border-b border-white/10 bg-navy px-4 py-3 text-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+          <Logo />
+          <div className="flex items-center gap-2">
+            <p className="hidden text-sm font-semibold text-white/85 sm:block">Ambiente protegido</p>
+            {helpWa ? (
+              <a href={helpWa} target="_blank" rel="noopener noreferrer" className="btn-touch inline-flex items-center whitespace-nowrap rounded-2xl bg-white/10 px-3 text-sm font-bold text-white">
+                <span className="sm:hidden">Ajuda</span>
+                <span className="hidden sm:inline">Precisa de ajuda? WhatsApp</span>
+              </a>
+            ) : (
+              <button type="button" onClick={() => openLead({ stage, courseSlug: slug, source: 'checkout-ajuda' })} className="btn-touch whitespace-nowrap rounded-2xl bg-white/10 px-3 text-sm font-bold text-white">
+                <span className="sm:hidden">Ajuda</span>
+                <span className="hidden sm:inline">Precisa de ajuda?</span>
+              </button>
+            )}
+          </div>
         </div>
-      )}
+        <p className="mx-auto mt-2 max-w-6xl text-xs font-semibold text-white/80 sm:hidden">Ambiente protegido</p>
+      </header>
+      <CookieBanner forceOpen={cookies} onClose={() => setCookies(false)} />
 
-      {checkoutOpen && priceCents > 0 && methods.length > 0 && (
-        <div className="mt-4 space-y-4 rounded-2xl bg-white p-4 shadow-card">
-          <p className="font-bold text-navy">
-            Valor: {(priceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-          </p>
-          {methods.map((method) => {
-            const pixKey = String(method.public_config.pix_key ?? '')
-            const pixName = String(method.public_config.pix_recipient_name ?? '')
-            const checkoutUrl = safeCheckoutUrl(String(method.public_config.checkout_url ?? ''))
-            const whatsapp = String(method.public_config.whatsapp_number ?? '')
-            const customMessage = String(method.public_config.custom_message ?? '')
-            const wa = whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(customMessage || `Quero pagar a matrícula de ${courseTitle}.`)}` : getWhatsAppLink(customMessage || undefined)
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        <div className="mb-4 lg:hidden">
+          <button type="button" className="btn-touch flex w-full items-center justify-between rounded-2xl bg-white px-4 font-bold text-navy shadow-card" onClick={() => setSummaryOpen((v) => !v)} aria-expanded={summaryOpen}>
+            <span>{courseTitle || 'Resumo do pedido'}</span>
+            <span>{priceLabel && checkoutOpen ? priceLabel : 'Ver resumo'}</span>
+          </button>
+          {summaryOpen && <div className="mt-2">{summary}</div>}
+        </div>
 
-            return (
-              <div key={method.id ?? method.method_type} className="space-y-2 rounded-2xl border border-navy/10 p-3">
-                <p className="font-bold text-navy">{method.name}</p>
-                {method.instructions && <p className="text-sm text-navy/70">{method.instructions}</p>}
-                {method.supports_installments && method.max_installments && (
-                  <p className="text-sm text-navy/60">Parcelamento informado pela plataforma: até {method.max_installments}x. O valor cobrado continua o da oferta.</p>
+        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <section>
+            <h1 className="font-extrabold text-navy">Matrícula</h1>
+            <ol className="mt-4 flex flex-wrap gap-2 text-xs font-bold uppercase tracking-wider text-navy/60">
+              <li className={step === 1 ? 'text-electric' : ''}>1 Seus dados</li>
+              <li aria-hidden>→</li>
+              <li className={step === 2 ? 'text-electric' : ''}>2 Pagamento</li>
+              <li aria-hidden>→</li>
+              <li className={step === 3 ? 'text-electric' : ''}>3 Comprovante e próximo passo</li>
+            </ol>
+
+            {loading && <div className="mt-6"><PaymentMethodsSkeleton /></div>}
+
+            {retorno && (
+              <p className="mt-4 rounded-2xl bg-white p-4 text-sm text-navy/80 shadow-card">
+                Retorno do pagamento: {retorno}. Voltar deste endereço não aprova a matrícula. A confirmação depende da conferência da equipe.
+              </p>
+            )}
+            {retorno && enrollmentId && !proofSent && methods.some((method) => method.method_type === 'external_link') && (
+              <label className="mt-4 block rounded-2xl bg-white p-4 text-sm font-semibold text-navy shadow-card">
+                Enviar comprovante depois do link externo
+                <input className="mt-2 block w-full text-base" type="file" accept="image/*,.pdf" onChange={(e) => {
+                  const method = methods.find((item) => item.method_type === 'external_link' && item.id)
+                  if (method) void sendExternalProof(method, e.target.files?.[0])
+                }} />
+              </label>
+            )}
+
+            {!loading && locked && (
+              <div className="mt-6 rounded-2xl bg-white p-5 shadow-card">
+                <p className="text-navy/80">O checkout direto está oculto porque o preço ou o meio de pagamento ainda não foi configurado. Deixe seus dados para o atendimento.</p>
+                <div className="mt-4">
+                  <ExpressLeadForm defaultStage={stage} courseSlug={slug} source="checkout-bloqueado" />
+                </div>
+              </div>
+            )}
+
+            {!loading && checkoutOpen && needsConfirmation && (
+              <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 shadow-card" role="status">
+                <h2 className="text-xl font-extrabold text-navy">Confirme seu e-mail</h2>
+                <p className="text-sm text-navy/75">Enviamos um link de confirmação. Depois de confirmar, volte e entre para continuar a matrícula deste curso.</p>
+                <button type="button" className="btn-touch w-full rounded-2xl bg-navy px-5 font-bold text-white" onClick={() => { setNeedsConfirmation(false); setAuthMode('entrar') }}>
+                  Já confirmei, entrar
+                </button>
+                {helpWa ? (
+                  <a href={helpWa} target="_blank" rel="noopener noreferrer" className="btn-touch inline-flex w-full items-center justify-center rounded-2xl border border-navy/15 font-bold text-navy">Falar no WhatsApp</a>
+                ) : (
+                  <button type="button" onClick={() => openLead({ stage, courseSlug: slug, source: 'checkout-confirmacao' })} className="btn-touch w-full rounded-2xl border border-navy/15 font-bold text-navy">Pedir ajuda</button>
                 )}
-                {method.method_type === 'mercadopago_api' && method.ready && (
-                  <button type="button" disabled={busy} onClick={() => void payMercadoPago()} className="rounded-2xl bg-electric px-5 py-3 font-bold text-white disabled:opacity-60">
-                    {method.button_label || 'Pagar com Mercado Pago'}
-                  </button>
+              </div>
+            )}
+
+            {!loading && checkoutOpen && ready && !session && !needsConfirmation && (
+              <form
+                className="mt-6 space-y-4 rounded-2xl bg-white p-5 shadow-card"
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  setError('')
+                  if (authMode === 'entrar') {
+                    const err = await signIn(email, password)
+                    if (err) setError(err)
+                    return
+                  }
+                  const result = await signUp(email, password, fullName)
+                  if (result.error) setError(result.error)
+                  else if (result.needsConfirmation) setNeedsConfirmation(true)
+                }}
+              >
+                <div className="flex gap-2">
+                  <button type="button" className={`btn-touch flex-1 rounded-2xl px-3 font-bold ${authMode === 'criar' ? 'bg-navy text-white' : 'bg-mist text-navy'}`} onClick={() => setAuthMode('criar')}>Criar minha conta</button>
+                  <button type="button" className={`btn-touch flex-1 rounded-2xl px-3 font-bold ${authMode === 'entrar' ? 'bg-navy text-white' : 'bg-mist text-navy'}`} onClick={() => setAuthMode('entrar')}>Já tenho conta</button>
+                </div>
+                {authMode === 'criar' && (
+                  <label className="block text-sm font-semibold text-navy">Nome
+                    <input className="btn-touch mt-1 w-full rounded-2xl border border-navy/10 px-4 text-base" value={fullName} onChange={(e) => setFullName(e.target.value)} required autoComplete="name" />
+                  </label>
                 )}
-                {method.method_type === 'pix_manual' && pixKey && pixName && (
-                  <div className="space-y-2 text-sm text-navy/80">
-                    <p>Pix manual para {pixName}</p>
-                    <p><code>{pixKey}</code></p>
-                    {method.public_config.pix_bank ? <p>Banco: {String(method.public_config.pix_bank)}</p> : null}
-                    <label className="block font-semibold text-navy">
-                      Comprovante
-                      <input className="mt-1 block" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => void sendPixProof(e.target.files?.[0])} />
-                    </label>
-                  </div>
-                )}
-                {method.method_type === 'external_link' && checkoutUrl && method.id && (
-                  <div className="space-y-2 text-sm text-navy/80">
-                    <p>Abrir o link ou voltar dele não aprova a matrícula. O pagamento fica pendente até a conferência da equipe.</p>
-                    <button type="button" disabled={busy} onClick={() => void openExternal(method)} className="rounded-2xl bg-electric px-5 py-3 font-bold text-white disabled:opacity-60">
-                      {method.button_label || 'Pagar agora'}
-                    </button>
-                    {openedExternal === method.id && (
-                      <a href={checkoutUrl} target="_blank" rel="noopener noreferrer" className="block font-bold text-electric">Abrir o link de novo</a>
-                    )}
-                    <label className="block font-semibold text-navy">
-                      Comprovante opcional
-                      <input className="mt-1 block" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => void sendExternalProof(method, e.target.files?.[0])} />
-                    </label>
-                  </div>
-                )}
-                {method.method_type === 'whatsapp_manual' && wa && (
-                  <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-2xl bg-whatsapp px-5 py-3 font-bold text-white">
-                    {method.button_label || 'Falar no WhatsApp'}
+                <label className="block text-sm font-semibold text-navy">E-mail
+                  <input type="email" className="btn-touch mt-1 w-full rounded-2xl border border-navy/10 px-4 text-base" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+                </label>
+                <label className="block text-sm font-semibold text-navy">Senha
+                  <input type="password" className="btn-touch mt-1 w-full rounded-2xl border border-navy/10 px-4 text-base" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={authMode === 'criar' ? 'new-password' : 'current-password'} />
+                </label>
+                <button className="btn-touch w-full rounded-2xl bg-sun px-5 font-extrabold text-navy" type="submit">
+                  {authMode === 'criar' ? 'Criar minha conta' : 'Entrar'}
+                </button>
+              </form>
+            )}
+
+            {!loading && checkoutOpen && session && profile?.role === 'aluno' && !enrollmentId && !needsConfirmation && (
+              <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 shadow-card">
+                <p className="text-sm text-navy/75">Conta conectada. Aceite os termos para iniciar a matrícula de {courseTitle}.</p>
+                <label className="flex items-start gap-2 text-sm text-navy/80">
+                  <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+                  <span>
+                    Li e aceito os{' '}
+                    <a href="/termos" target="_blank" rel="noopener noreferrer" className="font-semibold text-electric">Termos</a>
+                    {' '}e a{' '}
+                    <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="font-semibold text-electric">Privacidade</a>.
+                  </span>
+                </label>
+                <button type="button" disabled={busy} onClick={() => void start()} className="btn-touch rounded-2xl bg-navy px-5 font-bold text-white disabled:opacity-60">
+                  Continuar para o pagamento
+                </button>
+              </div>
+            )}
+
+            {!loading && checkoutOpen && session && profile && profile.role !== 'aluno' && (
+              <p className="mt-6 rounded-2xl bg-white p-4 text-sm text-navy/80 shadow-card">A matrícula é feita com uma conta de aluno.</p>
+            )}
+
+            {!loading && checkoutOpen && enrollmentId && priceLabel && methods.length > 0 && !proofSent && (
+              <div className="mt-6 space-y-4">
+                {methods.map((method) => {
+                  const pixKey = String(method.public_config.pix_key ?? '')
+                  const pixName = String(method.public_config.pix_recipient_name ?? '')
+                  const checkoutUrl = safeCheckoutUrl(String(method.public_config.checkout_url ?? ''))
+                  const whatsapp = String(method.public_config.whatsapp_number ?? '')
+                  const payMessage = checkoutWhatsAppPayMessage(courseTitle, priceCents)
+                  const wa = whatsapp
+                    ? `https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(payMessage)}`
+                    : getWhatsAppLink(payMessage)
+
+                  return (
+                    <div key={method.id ?? method.method_type} className="space-y-3 rounded-2xl bg-white p-4 shadow-card">
+                      <p className="font-bold text-navy">{method.name}</p>
+                      {method.instructions && <p className="text-sm text-navy/70">{method.instructions}</p>}
+                      {method.method_type === 'mercadopago_api' && method.ready && (
+                        <button type="button" disabled={busy} onClick={() => void payMercadoPago()} className="btn-touch rounded-2xl bg-electric px-5 font-bold text-white disabled:opacity-60">
+                          {method.button_label || 'Pagar com Mercado Pago'}
+                        </button>
+                      )}
+                      {method.method_type === 'pix_manual' && pixKey && pixName && (
+                        <div className="space-y-2 text-sm text-navy/80">
+                          <p>Pix manual para {pixName}</p>
+                          <p><code className="break-all">{pixKey}</code></p>
+                          {method.public_config.pix_bank ? <p>Banco: {String(method.public_config.pix_bank)}</p> : null}
+                          <button type="button" onClick={() => void copyPix(pixKey)} className="btn-touch rounded-2xl border border-navy/15 px-4 font-bold text-navy">
+                            {copied === pixKey ? 'Chave copiada' : 'Copiar chave Pix'}
+                          </button>
+                          <label className="block font-semibold text-navy">
+                            Comprovante
+                            <input className="mt-1 block w-full text-base" type="file" accept="image/*,.pdf" onChange={(e) => void sendPixProof(e.target.files?.[0])} />
+                          </label>
+                        </div>
+                      )}
+                      {method.method_type === 'external_link' && checkoutUrl && method.id && (
+                        <div className="space-y-2 text-sm text-navy/80">
+                          <p>Abrir o link ou voltar dele não aprova a matrícula. O pagamento fica pendente até a conferência da equipe.</p>
+                          <button type="button" disabled={busy} onClick={() => void openExternal(method)} className="btn-touch rounded-2xl bg-electric px-5 font-bold text-white disabled:opacity-60">
+                            {method.button_label || 'Pagar agora'}
+                          </button>
+                          {openedExternal === method.id && (
+                            <>
+                              <p>Pagamento registrado como pendente. A equipe confere depois.</p>
+                              <a href={checkoutUrl} target="_blank" rel="noopener noreferrer" className="block font-bold text-electric">Abrir o link de novo</a>
+                              <label className="block font-semibold text-navy">
+                                Comprovante
+                                <input className="mt-1 block w-full text-base" type="file" accept="image/*,.pdf" onChange={(e) => void sendExternalProof(method, e.target.files?.[0])} />
+                              </label>
+                            </>
+                          )}
+                        </div>
+                      )}
+                      {method.method_type === 'whatsapp_manual' && wa && (
+                        <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-touch inline-flex items-center rounded-2xl bg-whatsapp px-5 font-bold text-white">
+                          {method.button_label || 'Falar no WhatsApp'}
+                        </a>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {(proofSent || awaitingExternal) && enrollmentId && (
+              <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 shadow-card">
+                <h2 className="text-xl font-extrabold text-navy">Próximos passos</h2>
+                <p className="text-sm text-navy/75">
+                  {proofSent ? 'Comprovante enviado. O pagamento continua pendente até a conferência.' : 'Pagamento por link externo registrado como pendente. Voltar do link não aprova a matrícula.'}
+                </p>
+                <ol className="space-y-2 text-sm text-navy">
+                  <li>1. Pago/Enviado</li>
+                  <li>2. Conferência</li>
+                  <li>3. Envio de documentos</li>
+                  <li>4. Prova</li>
+                </ol>
+                <p className="text-sm font-semibold text-navy">Identificador: {shortEnrollmentId(enrollmentId)}</p>
+                <Link to="/aluno" className="btn-touch inline-flex items-center justify-center rounded-2xl bg-navy px-5 font-bold text-white">Ir para Minha Área do Aluno</Link>
+                {followWa && (
+                  <a href={followWa} target="_blank" rel="noopener noreferrer" className="btn-touch ml-0 mt-2 inline-flex w-full items-center justify-center rounded-2xl bg-sun px-5 font-extrabold text-navy sm:ml-3 sm:mt-0 sm:w-auto">
+                    Enviar mensagem no WhatsApp
                   </a>
                 )}
               </div>
-            )
-          })}
-        </div>
-      )}
+            )}
 
-      {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
-      {(locked || !supabase) && message !== 'Carregando…' && (
-        <Link to="/#contato" className="mt-4 inline-block font-bold text-electric">Falar com o atendimento</Link>
-      )}
-    </PublicShell>
+            {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+          </section>
+          <div className="hidden lg:block">{summary}</div>
+        </div>
+      </main>
+      <footer className="border-t border-navy/10 px-4 py-6 text-sm text-navy/70">
+        <div className="mx-auto flex max-w-6xl flex-wrap gap-4">
+          <span>{settings.brand_name}</span>
+          <a href="/termos" target="_blank" rel="noopener noreferrer">Termos</a>
+          <a href="/privacidade" target="_blank" rel="noopener noreferrer">Privacidade</a>
+          <button type="button" onClick={() => setCookies(true)}>Preferências de cookies</button>
+        </div>
+      </footer>
+    </div>
   )
 }

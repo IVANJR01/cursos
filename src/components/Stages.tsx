@@ -1,9 +1,13 @@
 import { ArrowUpRight, BookOpen, Check, GraduationCap } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { usePresell } from '../catalog/PresellContext'
-import { CTAButton, SectionTitle } from './ui'
+import { useExpressLead } from '../conversion/ExpressLeadContext'
+import { formatOfferPrice } from '../lib/checkout'
+import { SectionTitle } from './ui'
 
 export function Stages() {
   const { courses } = usePresell()
+  const { openLead } = useExpressLead()
   return (
     <section id="etapas" className="bg-white py-14 sm:py-28">
       <div className="container-x">
@@ -16,7 +20,7 @@ export function Stages() {
           {courses.map((course, index) => {
             const medio = course.stage === 'medio'
             const Icon = medio ? GraduationCap : BookOpen
-            const href = course.checkoutAvailable ? `/matricula/${course.slug}` : '/#contato'
+            const price = formatOfferPrice(course.priceCents)
             return (
               <article
                 key={course.slug}
@@ -32,9 +36,16 @@ export function Stages() {
                   <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sun" /> Orientação sobre requisitos e documentos</li>
                   <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sun" /> {course.checkoutAvailable ? 'Pré-matrícula disponível' : 'Atendimento antes de qualquer pagamento'}</li>
                 </ul>
-                <CTAButton source={`curso-${course.slug}`} href={href} variant={medio ? 'blue' : 'primary'} className="relative mt-8" icon={<ArrowUpRight className="h-5 w-5" />}>
-                  {course.checkoutAvailable ? 'Pré-matrícula' : 'Pedir orientação'}
-                </CTAButton>
+                {price && <p className="relative mt-4 text-lg font-extrabold text-sun">{price}</p>}
+                {course.checkoutAvailable ? (
+                  <Link to={`/matricula/${course.slug}`} className="btn-touch relative mt-8 inline-flex items-center gap-2 rounded-2xl bg-sun px-5 font-extrabold text-navy">
+                    Ir para a matrícula <ArrowUpRight className="h-5 w-5" />
+                  </Link>
+                ) : (
+                  <button type="button" onClick={() => openLead({ courseSlug: course.slug, source: `curso-${course.slug}` })} className="btn-touch relative mt-8 inline-flex items-center gap-2 rounded-2xl bg-sun px-5 font-extrabold text-navy">
+                    Pedir orientação <ArrowUpRight className="h-5 w-5" />
+                  </button>
+                )}
               </article>
             )
           })}

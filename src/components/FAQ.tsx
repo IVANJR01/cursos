@@ -45,7 +45,7 @@ export function FAQ() {
   ]
 
   return (
-    <section id="faq" className="bg-mist py-14 sm:py-28">
+    <section id="faq" className="bg-mist py-14 sm:py-20">
       <div className="container-x max-w-3xl">
         <SectionTitle eyebrow="Dúvidas" title="Perguntas frequentes" />
         <div className="space-y-3">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { whatsappHref } from '../../lib/csv'
+import { AdminWhatsAppActions } from '../../components/AdminWhatsAppActions'
 import { supabase } from '../../lib/supabase'
 import { AdminShell } from './AdminShell'
 
@@ -143,9 +143,7 @@ export function AdminLeads() {
           <div className="max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 sm:max-w-lg sm:rounded-3xl">
             <h2 className="text-xl font-extrabold text-navy">{open.full_name}</h2>
             <p className="text-sm text-navy/70">{open.phone}</p>
-            {whatsappHref(open.phone, `Olá, ${open.full_name}. Sobre a etapa ${open.status} do seu atendimento.`) ? (
-              <a className="mt-3 inline-block font-bold text-electric" href={whatsappHref(open.phone, `Olá, ${open.full_name}. Sobre a etapa ${open.status} do seu atendimento.`) ?? undefined} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-            ) : <p className="mt-3 text-sm text-navy/60">Telefone ausente ou inválido. O WhatsApp não foi aberto.</p>}
+            <AdminWhatsAppActions phone={open.phone} name={open.full_name} stage={open.stage_interest} />
             <label className="mt-4 block text-sm font-semibold text-navy">Notas internas
               <textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1 w-full rounded-xl border border-navy/10 p-3" rows={4} />
             </label>

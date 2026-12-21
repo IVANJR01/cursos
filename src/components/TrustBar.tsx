@@ -1,28 +1,26 @@
-import { BadgeCheck, Clock3, FileText, HeartHandshake, MessageCircle, ShieldCheck } from 'lucide-react'
+import { FileCheck2, MessageCircle, ShieldCheck } from 'lucide-react'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
 
 export function TrustBar() {
-  const { institutionReady } = useSiteSettings()
+  const { settings, institutionReady } = useSiteSettings()
   const items = [
-    { icon: MessageCircle, t: 'Atendimento pelo WhatsApp' },
-    { icon: HeartHandshake, t: 'Orientação humanizada' },
-    { icon: ShieldCheck, t: institutionReady ? 'Instituição cadastrada' : 'Orientação e encaminhamento' },
-    { icon: FileText, t: 'Documentação explicada' },
-    { icon: Clock3, t: 'Resposta no atendimento' },
-    { icon: BadgeCheck, t: institutionReady ? 'Dados institucionais publicados' : 'Sem promessa de certificado' },
-  ]
-  const row = [...items, ...items]
+    settings.whatsapp_number.trim() ? { icon: MessageCircle, t: 'Atendimento pelo WhatsApp após o cadastro do contato' } : null,
+    { icon: FileCheck2, t: 'Pagamento conferido pela equipe antes da liberação' },
+    { icon: ShieldCheck, t: 'Dados usados só para o atendimento, conforme a LGPD' },
+    institutionReady ? { icon: ShieldCheck, t: `Instituição certificadora: ${settings.certifying_institution_name}` } : null,
+  ].filter((item): item is { icon: typeof MessageCircle; t: string } => Boolean(item))
+
+  if (items.length === 0) return null
+
   return (
-    <div className="relative overflow-hidden border-y border-white/10 bg-navy-900 py-5" aria-label="Diferenciais">
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-navy-900 to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-navy-900 to-transparent" />
-      <ul className="marquee gap-10 pr-10">
-        {row.map(({ icon: Icon, t }, i) => (
-          <li key={i} className="flex shrink-0 items-center gap-2.5 text-sm font-semibold uppercase tracking-wider text-white/75" aria-hidden={i >= items.length}>
-            <Icon className="h-5 w-5 text-sun" /> {t}
+    <section className="border-y border-navy/5 bg-white py-5" aria-label="Informações confirmadas">
+      <ul className="container-x grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {items.map(({ icon: Icon, t }) => (
+          <li key={t} className="flex items-start gap-2.5 text-sm font-semibold text-navy">
+            <Icon className="mt-0.5 h-5 w-5 shrink-0 text-electric" /> {t}
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   )
 }

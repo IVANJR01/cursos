@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { checkoutDisplayOpen } from '../lib/checkout'
+import { parseCheckoutMethods } from '../lib/paymentMethods'
 import { supabase } from '../lib/supabase'
 
 export type PresellCourse = {
@@ -8,6 +10,8 @@ export type PresellCourse = {
   summary: string
   stage: string
   checkoutAvailable: boolean
+  priceCents: number
+  methodCount: number
 }
 
 const fallback: PresellCourse[] = [
@@ -18,6 +22,8 @@ const fallback: PresellCourse[] = [
     summary: 'Orientação para conclusão do Ensino Fundamental.',
     stage: 'fundamental',
     checkoutAvailable: false,
+    priceCents: 0,
+    methodCount: 0,
   },
   {
     id: 'local-medio',
@@ -26,6 +32,8 @@ const fallback: PresellCourse[] = [
     summary: 'Orientação para conclusão do Ensino Médio.',
     stage: 'medio',
     checkoutAvailable: false,
+    priceCents: 0,
+    methodCount: 0,
   },
 ]
 
@@ -33,6 +41,16 @@ const PresellContext = createContext<{ courses: PresellCourse[]; loading: boolea
   courses: fallback,
   loading: true,
 })
+
+async function courseCheckout(courseId: string, offerSlug: string | undefined) {
+  if (!supabase || !offerSlug) return { priceCents: 0, methodCount: 0, checkoutAvailable: false }
+  const { data: status } = await supabase.rpc('checkout_status', { p_offer_slug: offerSlug })
+  const priceCents = Number(status?.price_cents ?? 0)
+  const { data: methodsPayload } = await supabase.rpc('get_checkout_payment_methods', { p_course_id: courseId })
+  const methods = parseCheckoutMethods(methodsPayload).filter((method) => method.ready !== false)
+  const checkoutAvailable = Boolean(status?.checkout_available) && checkoutDisplayOpen(priceCents, methods)
+  return { priceCents: checkoutAvailable ? priceCents : 0, methodCount: methods.length, checkoutAvailable }
+}
 
 export function PresellProvider({ children }: { children: ReactNode }) {
   const [courses, setCourses] = useState<PresellCourse[]>(fallback)
@@ -61,12 +79,8 @@ export function PresellProvider({ children }: { children: ReactNode }) {
           .eq('course_id', row.id)
           .eq('active', true)
           .maybeSingle()
-        let checkoutAvailable = false
-        if (offer?.slug) {
-          const { data: status } = await supabase.rpc('checkout_status', { p_offer_slug: offer.slug })
-          checkoutAvailable = Boolean(status?.checkout_available) && Number(status?.price_cents ?? 0) > 0
-        }
-        next.push({ ...row, checkoutAvailable })
+        const checkout = await courseCheckout(row.id, offer?.slug)
+        next.push({ ...row, ...checkout })
       }
       if (alive) {
         setCourses(next.length ? next : fallback)

@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Lock, Send } from 'lucide-react'
 import { saveLead } from '../lib/leads'
+import { maskWhatsApp } from '../lib/validators'
 import { openWhatsApp } from '../lib/whatsapp'
 import { SectionTitle } from './ui'
 
@@ -27,16 +28,8 @@ type FormData = z.infer<typeof schema>
 const CONSENT_TEXT =
   'Autorizo o contato pelo WhatsApp e concordo com a Política de Privacidade (LGPD).'
 
-function maskPhone(v: string) {
-  const d = v.replace(/\D/g, '').slice(0, 11)
-  if (d.length <= 2) return d.length ? `(${d}` : ''
-  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`
-  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
-  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
-}
-
 const field =
-  'w-full rounded-2xl border bg-white px-4 py-4 text-base text-navy placeholder:text-navy/35 outline-none transition focus:border-electric focus:ring-4 focus:ring-electric/15'
+  'btn-touch w-full rounded-2xl border bg-white px-4 py-3 text-base text-navy placeholder:text-navy/35 outline-none transition focus:border-electric focus:ring-4 focus:ring-electric/15'
 
 export function ContactForm({ onOpenPrivacy }: { onOpenPrivacy: () => void }) {
   const [submitError, setSubmitError] = useState('')
@@ -104,7 +97,7 @@ export function ContactForm({ onOpenPrivacy }: { onOpenPrivacy: () => void }) {
                 className={`${field} ${errors.telefone ? 'border-red-400' : 'border-navy/10'}`}
                 {...phone}
                 onChange={(e) => {
-                  e.target.value = maskPhone(e.target.value)
+                  e.target.value = maskWhatsApp(e.target.value)
                   setValue('telefone', e.target.value, { shouldValidate: !!errors.telefone })
                   phone.onChange(e)
                 }} />

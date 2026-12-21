@@ -6,12 +6,13 @@ import { Logo } from './Header'
 export function Footer({ onOpenPrivacy, onOpenCookies }: { onOpenPrivacy: () => void; onOpenCookies: () => void }) {
   const { settings, institutionReady } = useSiteSettings()
   return (
-    <footer className="bg-navy pb-28 pt-14 text-white/70 sm:pb-14">
+    <footer className="bg-navy pb-28 pt-14 text-white/80 sm:pb-14">
       <div className="container-x grid gap-10 md:grid-cols-3">
         <div>
           <Logo />
           <p className="mt-4 max-w-xs text-sm">Orientação para quem quer concluir o Ensino Fundamental e o Ensino Médio.</p>
         </div>
+        {(settings.contact_email || settings.city_uf || settings.instagram_url) && (
         <div>
           <h2 className="text-sm font-bold uppercase tracking-wider text-white">Contato</h2>
           <ul className="mt-4 space-y-3 text-sm">
@@ -26,6 +27,7 @@ export function Footer({ onOpenPrivacy, onOpenCookies }: { onOpenPrivacy: () => 
             )}
           </ul>
         </div>
+        )}
         <div>
           <h2 className="text-sm font-bold uppercase tracking-wider text-white">Links</h2>
           <ul className="mt-4 space-y-3 text-sm">
