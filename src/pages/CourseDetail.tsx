@@ -28,7 +28,7 @@ export function CourseDetail() {
           id: 'local-fundamental',
           slug: 'ensino-fundamental',
           title: 'Ensino Fundamental',
-          summary: 'Orientação para conclusão do Ensino Fundamental. O catálogo completo aparece quando o Supabase do novo projeto estiver configurado.',
+          summary: 'Orientação para conclusão do Ensino Fundamental. O catálogo completo aparece assim que os cursos forem publicados.',
           stage: 'fundamental',
         },
         'ensino-medio': {

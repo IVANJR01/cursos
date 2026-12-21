@@ -1,0 +1,53 @@
+import type { ReactNode } from 'react'
+import { Link, NavLink } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
+
+const links = [
+  { to: '/aluno', label: 'Início', end: true },
+  { to: '/aluno/documentos', label: 'Documentos' },
+  { to: '/aluno/simulados', label: 'Simulados' },
+  { to: '/aluno/prova', label: 'Prova' },
+  { to: '/aluno/certificado', label: 'Certificado' },
+  { to: '/aluno/financeiro', label: 'Financeiro' },
+  { to: '/aluno/suporte', label: 'Suporte' },
+]
+
+export function StudentShell({ title, children }: { title: string; children: ReactNode }) {
+  const { signOut } = useAuth()
+  return (
+    <div className="min-h-screen bg-mist">
+      <header className="bg-navy px-4 py-4 text-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+          <Link to="/aluno" className="font-extrabold">Área do aluno</Link>
+          <button type="button" className="text-sm text-white/80" onClick={() => void signOut()}>Sair</button>
+        </div>
+        <nav className="mx-auto mt-3 flex max-w-5xl gap-2 overflow-x-auto pb-1" aria-label="Área do aluno">
+          {links.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) => `whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold ${isActive ? 'bg-sun text-navy' : 'bg-white/10 text-white'}`}
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <h1 className="text-3xl font-extrabold text-navy">{title}</h1>
+        <div className="mt-6">{children}</div>
+      </main>
+    </div>
+  )
+}
+
+export const STATUS_LABEL: Record<string, string> = {
+  awaiting_payment: 'Aguardando pagamento',
+  active: 'Matrícula ativa',
+  docs_pending: 'Documentos pendentes',
+  docs_review: 'Documentos em análise',
+  exam_ready: 'Prova liberada',
+  completed: 'Concluída',
+  cancelled: 'Cancelada',
+}
