@@ -1,17 +1,29 @@
-import { useAuth } from '../auth/AuthContext'
-import { PublicShell } from './PublicShell'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { AdminAudit } from './admin/AdminAudit'
+import { AdminCourses } from './admin/AdminCourses'
+import { AdminDashboard } from './admin/AdminDashboard'
+import { AdminDocuments } from './admin/AdminDocuments'
+import { AdminEnrollments } from './admin/AdminEnrollments'
+import { AdminFinance } from './admin/AdminFinance'
+import { AdminLeads } from './admin/AdminLeads'
+import { AdminSettings } from './admin/AdminSettings'
+import { AdminTeam } from './admin/AdminTeam'
+import { AdminTestimonials } from './admin/AdminTestimonials'
 
 export function AdminArea() {
-  const { profile, signOut } = useAuth()
   return (
-    <PublicShell title="Painel">
-      <p className="text-navy/70">
-        Acesso liberado para {profile?.email} com papel {profile?.role}.
-      </p>
-      <p className="mt-3 text-sm text-navy/60">
-        A gestão de leads, matrículas e pagamentos entra na Fase 2. Um aluno comum não chega a esta rota.
-      </p>
-      <button type="button" className="mt-6 font-bold text-navy" onClick={() => void signOut()}>Sair</button>
-    </PublicShell>
+    <Routes>
+      <Route index element={<AdminDashboard />} />
+      <Route path="leads" element={<AdminLeads />} />
+      <Route path="matriculas" element={<AdminEnrollments />} />
+      <Route path="financeiro" element={<AdminFinance />} />
+      <Route path="documentos" element={<AdminDocuments />} />
+      <Route path="cursos" element={<AdminCourses />} />
+      <Route path="depoimentos" element={<AdminTestimonials />} />
+      <Route path="configuracoes" element={<AdminSettings />} />
+      <Route path="equipe" element={<AdminTeam />} />
+      <Route path="auditoria" element={<AdminAudit />} />
+      <Route path="*" element={<Navigate to="/admin" replace />} />
+    </Routes>
   )
 }

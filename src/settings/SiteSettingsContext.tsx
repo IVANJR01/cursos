@@ -20,6 +20,9 @@ export type SiteSettings = {
   meta_pixel_id: string
   whatsapp_default_message: string
   cookie_banner_text: string
+  cookie_banner_enabled: boolean
+  site_url: string
+  presell_copy: Record<string, string>
 }
 
 const emptySettings: SiteSettings = {
@@ -38,6 +41,9 @@ const emptySettings: SiteSettings = {
   meta_pixel_id: '',
   whatsapp_default_message: '',
   cookie_banner_text: '',
+  cookie_banner_enabled: true,
+  site_url: '',
+  presell_copy: {},
 }
 
 type Ctx = {
@@ -75,7 +81,7 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
       }
       const { data } = await supabase
         .from('site_settings')
-        .select('brand_name, whatsapp_number, contact_email, city_uf, instagram_url, certifying_institution_name, cnpj, authorization_act, authorization_modality, authorization_consult_url, certificate_consult_url, ga_measurement_id, meta_pixel_id, whatsapp_default_message, cookie_banner_text')
+        .select('brand_name, whatsapp_number, contact_email, city_uf, instagram_url, certifying_institution_name, cnpj, authorization_act, authorization_modality, authorization_consult_url, certificate_consult_url, ga_measurement_id, meta_pixel_id, whatsapp_default_message, cookie_banner_text, cookie_banner_enabled, site_url, presell_copy')
         .eq('id', 1)
         .maybeSingle()
       if (!alive) return
