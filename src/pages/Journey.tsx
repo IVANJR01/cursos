@@ -12,6 +12,7 @@ import {
   type Answers, type Receio,
 } from '../lib/journey'
 import { saveLead } from '../lib/leads'
+import { supabaseConfigured } from '../lib/supabase'
 import { trackJourneyStep, trackLead } from '../lib/tracking'
 import { useTestimonials } from '../lib/useTestimonials'
 import { isValidWhatsApp, maskWhatsApp } from '../lib/validators'
@@ -19,6 +20,9 @@ import { getWhatsAppLink } from '../lib/whatsapp'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
 
 const CONSENT_TEXT = 'Autorizo o contato pelo WhatsApp sobre as minhas respostas e concordo com a Política de Privacidade (LGPD).'
+
+/** Prévia da Vercel sem banco: dá para ver o percurso inteiro sem gravar ninguém. */
+const TEST_BUILD = __VERCEL_PREVIEW__ && !supabaseConfigured
 
 const heading = 'text-[1.7rem] font-extrabold leading-tight text-navy outline-none sm:text-4xl'
 const card = 'rounded-3xl bg-white p-5 shadow-card sm:p-6'
@@ -212,7 +216,7 @@ export function Journey() {
     setBusy(true)
     setError('')
     try {
-      await saveLead({
+      if (!TEST_BUILD) await saveLead({
         fullName: nome,
         phone: answers.telefone ?? '',
         stageInterest: stage || 'Não lembra a etapa',
@@ -220,7 +224,7 @@ export function Journey() {
         source: journeySource(answers),
         consentText: CONSENT_TEXT,
       })
-      trackLead('percurso')
+      if (!TEST_BUILD) trackLead('percurso')
       update({ nome, salvo: true })
       navigate(`/comecar?p=${RESULT_STEP}`, { replace: true })
     } catch {
@@ -241,6 +245,8 @@ export function Journey() {
           <div className="h-full bg-sun transition-all duration-300" style={{ width: `${underage ? 100 : ((step - 1) / (RESULT_STEP - 1)) * 100}%` }} />
         </div>
       </header>
+
+      {TEST_BUILD && <p className="bg-sun px-4 py-2 text-center text-sm font-bold text-navy">Versão de teste: nenhum contato é gravado.</p>}
 
       <main ref={main} className="mx-auto w-full max-w-xl flex-1 px-4 pb-10 pt-4">
         {step < RESULT_STEP && (

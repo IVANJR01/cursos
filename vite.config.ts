@@ -11,6 +11,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: '/',
+    define: { __VERCEL_PREVIEW__: JSON.stringify(process.env.VERCEL_ENV === 'preview') },
     plugins: [
       react(),
       {
