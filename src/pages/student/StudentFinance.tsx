@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { paymentProviderLabel, paymentStatusLabel } from '../../lib/statusLabels'
 import { supabase } from '../../lib/supabase'
 import { StudentShell } from './StudentShell'
 
@@ -47,7 +48,7 @@ export function StudentFinance() {
       <ul className="grid gap-3">
         {payments.map((payment) => (
           <li key={payment.id} className="rounded-2xl bg-white p-4 shadow-card">
-            <p className="font-bold text-navy">{payment.status} · {payment.provider || 'pagamento'}</p>
+            <p className="font-bold text-navy">{paymentStatusLabel(payment.status, Boolean(payment.proof_storage_path))} · {paymentProviderLabel(payment.provider)}</p>
             {payment.amount_cents > 0 && <p className="text-sm text-navy/70">{(payment.amount_cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>}
             {payment.proof_storage_path && <button type="button" className="mt-2 text-sm font-bold text-electric" onClick={() => void openProof(payment.proof_storage_path)}>Ver comprovante</button>}
           </li>

@@ -19,9 +19,9 @@ const schema = z.object({
     .string()
     .refine((v) => v.replace(/\D/g, '').length >= 10 && v.replace(/\D/g, '').length <= 11, 'Digite um WhatsApp válido com DDD.'),
   etapa: z.enum(['Ensino Fundamental', 'Ensino Médio', 'Ainda não sei'], {
-    errorMap: () => ({ message: 'Escolha a etapa de interesse.' }),
+    error: 'Escolha a etapa de interesse.',
   }),
-  consentimento: z.literal(true, { errorMap: () => ({ message: 'É preciso autorizar o contato para continuar.' }) }),
+  consentimento: z.literal(true, { error: 'É preciso autorizar o contato para continuar.' }),
 })
 type FormData = z.infer<typeof schema>
 
@@ -78,7 +78,7 @@ export function ContactForm({ onOpenPrivacy }: { onOpenPrivacy: () => void }) {
         {savedWithoutWhatsApp ? (
           <div className="rounded-[28px] border border-white/10 bg-white p-6 text-navy shadow-2xl sm:p-8" role="status">
             <p className="text-lg font-extrabold">Atendimento registrado</p>
-            <p className="mt-2 text-sm text-navy/70">Recebemos seu contato. A equipe retorna assim que o canal de atendimento estiver disponível.</p>
+            <p className="mt-2 text-sm text-navy/70">Recebemos seu contato. A equipe vai falar com você pelo WhatsApp informado.</p>
           </div>
         ) : (
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="reveal rounded-[28px] border border-white/10 bg-white p-6 shadow-2xl sm:p-8">

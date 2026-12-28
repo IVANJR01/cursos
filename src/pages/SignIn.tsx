@@ -22,7 +22,7 @@ export function SignIn() {
   }
 
   return (
-    <PublicShell title={mode === 'entrar' ? 'Entrar' : 'Criar conta'}>
+    <PublicShell narrow title={mode === 'entrar' ? 'Entrar' : 'Criar conta'}>
       <form
         className="space-y-4 rounded-3xl bg-white p-6 shadow-card"
         onSubmit={async (e) => {
@@ -37,27 +37,27 @@ export function SignIn() {
           }
           const result = await signUp(email, password, fullName)
           if (result.error) setError(result.error)
-          else if (result.needsConfirmation) setInfo('Conta criada. Confirme o e-mail e depois entre. Se a confirmação estiver desligada, você já pode entrar.')
+          else if (result.needsConfirmation) setInfo('Conta criada. Abra o link que enviamos para o seu e-mail e depois entre. Confira também o spam.')
           else goNext()
         }}
       >
         {mode === 'criar' && (
           <label className="block text-sm font-semibold text-navy">
             Nome
-            <input className="mt-1 w-full rounded-2xl border border-navy/10 px-4 py-3" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+            <input className="field" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
           </label>
         )}
         <label className="block text-sm font-semibold text-navy">
           E-mail
-          <input type="email" className="mt-1 w-full rounded-2xl border border-navy/10 px-4 py-3" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <label className="block text-sm font-semibold text-navy">
           Senha
-          <input type="password" className="mt-1 w-full rounded-2xl border border-navy/10 px-4 py-3" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+          <input type="password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
         </label>
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         {info && <p className="text-sm text-navy/70">{info}</p>}
-        <button className="w-full rounded-2xl bg-navy py-3 font-bold text-white" type="submit">
+        <button className="btn-primary w-full" type="submit">
           {mode === 'entrar' ? 'Entrar' : 'Criar conta de aluno'}
         </button>
       </form>

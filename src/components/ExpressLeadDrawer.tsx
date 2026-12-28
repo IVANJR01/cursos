@@ -104,13 +104,13 @@ export function ExpressLeadDrawer() {
                   href={waLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-touch inline-flex w-full items-center justify-center rounded-2xl bg-sun px-5 font-extrabold text-navy"
+                  className="btn-primary w-full"
                 >
                   Continuar no WhatsApp
                 </a>
               </>
             ) : (
-              <p className="text-sm text-navy/75">Recebemos seu pedido. A equipe retorna assim que o canal de atendimento estiver disponível.</p>
+              <p className="text-sm text-navy/75">Recebemos seu pedido. A equipe vai falar com você pelo WhatsApp informado.</p>
             )}
             <button type="button" onClick={closeLead} className="btn-touch w-full rounded-2xl border border-navy/15 font-bold text-navy">
               Fechar
@@ -157,7 +157,7 @@ export function ExpressLeadDrawer() {
             </fieldset>
             <p className="text-xs text-navy/60">{CONSENT_TEXT} {settings.brand_name} usa esses dados só para o atendimento.</p>
             {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-            <button type="submit" disabled={busy} className="btn-touch w-full rounded-2xl bg-sun px-5 font-extrabold text-navy disabled:opacity-60">
+            <button type="submit" disabled={busy} className="btn-primary w-full">
               {busy ? 'Salvando…' : 'Salvar e continuar'}
             </button>
           </form>

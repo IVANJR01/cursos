@@ -10,7 +10,7 @@ export function FAQ() {
   const faqs = [
     {
       q: 'Como funciona a conclusão dos estudos?',
-      a: 'Você entra em contato, conta sua situação escolar e a equipe explica os requisitos. Qualquer processo formal depende das regras da instituição responsável, quando esses dados estiverem publicados.',
+      a: 'Você entra em contato, conta sua situação escolar e a equipe explica os requisitos. A avaliação e a certificação seguem as regras da instituição responsável.',
     },
     {
       q: 'Posso concluir o Ensino Fundamental?',
@@ -19,8 +19,8 @@ export function FAQ() {
     {
       q: 'Posso concluir o Ensino Médio?',
       a: institutionReady
-        ? `Com ${OFERTA_MEDIO.idadeMinima} anos ou mais e o Ensino Fundamental concluído, a modalidade cadastrada é ${settings.authorization_modality}.`
-        : `Com ${OFERTA_MEDIO.idadeMinima} anos ou mais, a equipe orienta sobre os requisitos. Este site não promete aprovação nem certificado enquanto a instituição não estiver cadastrada.`,
+        ? `Com ${OFERTA_MEDIO.idadeMinima} anos ou mais e o Ensino Fundamental concluído, a modalidade é ${settings.authorization_modality}.`
+        : `Com ${OFERTA_MEDIO.idadeMinima} anos ou mais, a equipe orienta sobre os requisitos. A aprovação depende do seu desempenho, e o certificado é emitido pela instituição responsável.`,
     },
     {
       q: 'Quais documentos são necessários?',
@@ -31,21 +31,29 @@ export function FAQ() {
       a: 'O formulário registra o contato e, em seguida, você pode seguir a conversa pelo WhatsApp.',
     },
     {
+      q: 'Como fico sabendo o valor?',
+      a: 'Quando o curso não mostra o preço no site, peça atendimento. A equipe informa o valor e as condições antes de qualquer pagamento.',
+    },
+    {
+      q: 'O pagamento libera a matrícula na hora?',
+      a: 'Pix e link de pagamento passam pela conferência da equipe. Voltar da página de pagamento não aprova a matrícula.',
+    },
+    {
       q: 'Qual o prazo?',
       a: institutionReady
-        ? 'O prazo é o informado pela instituição cadastrada, depois da conclusão das etapas exigidas.'
-        : 'O prazo só será informado quando os dados oficiais da instituição estiverem cadastrados.',
+        ? 'O prazo é o informado pela instituição responsável, depois da conclusão das etapas exigidas.'
+        : 'O prazo depende da instituição responsável e das etapas que você precisa cumprir. Peça essa informação por escrito antes de pagar.',
     },
     {
       q: 'O certificado possui validade nacional?',
       a: institutionReady
-        ? `A instituição cadastrada é ${settings.certifying_institution_name}, CNPJ ${settings.cnpj}, ato ${settings.authorization_act}. Confira a autorização nos canais oficiais antes de decidir.`
-        : 'Este site não afirma validade nacional nem autorização enquanto nome, CNPJ e ato da instituição não estiverem cadastrados. Peça orientação e consulte os canais oficiais.',
+        ? `A instituição responsável é ${settings.certifying_institution_name}, CNPJ ${settings.cnpj}, ato ${settings.authorization_act}. Confira a autorização nos canais oficiais antes de decidir.`
+        : 'A validade depende da autorização da instituição que emite o documento. Antes de pagar, peça o nome, o CNPJ e o ato de autorização e confira nos canais oficiais.',
     },
   ]
 
   return (
-    <section id="faq" className="bg-mist py-14 sm:py-20">
+    <section id="faq" className="bg-mist py-14 sm:py-28">
       <div className="container-x max-w-3xl">
         <SectionTitle eyebrow="Dúvidas" title="Perguntas frequentes" />
         <div className="space-y-3">

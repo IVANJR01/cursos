@@ -1,32 +1,39 @@
 import { useState, type ReactNode } from 'react'
+import { UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { Logo } from '../components/Header'
 import { CookieBanner } from '../components/Overlays'
-import { useSiteSettings } from '../settings/SiteSettingsContext'
 
-export function PublicShell({ title, children }: { title: string; children: ReactNode }) {
-  const { settings } = useSiteSettings()
+export function PublicShell({ title, children, narrow = false }: { title: string; children: ReactNode; narrow?: boolean }) {
   const [cookies, setCookies] = useState(false)
+  const width = narrow ? 'max-w-lg' : 'max-w-4xl'
   return (
-    <div className="min-h-screen bg-mist">
-      <header className="border-b border-navy/10 bg-navy px-4 py-4 text-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between">
-          <Link to="/" className="font-extrabold">{settings.brand_name}</Link>
-          <Link to="/entrar" className="text-sm text-white/80">Entrar</Link>
+    <div className="flex min-h-screen flex-col bg-mist">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-navy">
+        <div className="container-x flex h-[72px] items-center justify-between gap-3">
+          <Logo />
+          <Link to="/entrar" className="btn-touch flex items-center gap-1.5 text-sm font-semibold text-white/80 hover:text-white">
+            <UserRound className="h-4 w-4 text-sun" aria-hidden /> Entrar
+          </Link>
         </div>
       </header>
-      <CookieBanner forceOpen={cookies} onClose={() => setCookies(false)} />
-      <main className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="text-3xl font-extrabold text-navy">{title}</h1>
-        <div className="mt-6">{children}</div>
-      </main>
-      <footer className="border-t border-navy/10 px-4 py-6 text-sm text-navy/70">
-        <div className="mx-auto flex max-w-3xl flex-wrap gap-4">
-          <Link to="/cursos" className="font-semibold text-navy">Cursos</Link>
-          <Link to="/termos">Termos</Link>
-          <Link to="/privacidade">Privacidade</Link>
-          <button type="button" onClick={() => setCookies(true)}>Preferências de cookies</button>
+      <div className="relative overflow-hidden bg-navy pb-20 pt-10 sm:pb-24 sm:pt-14">
+        <div className="absolute inset-0 grid-bg" aria-hidden />
+        <div className="absolute -top-24 left-1/2 h-64 w-[600px] -translate-x-1/2 rounded-full bg-electric/30 blur-[100px]" aria-hidden />
+        <div className={`relative mx-auto w-full px-4 sm:px-6 ${width}`}>
+          <h1 className="font-extrabold text-white">{title}</h1>
+        </div>
+      </div>
+      <main className={`relative mx-auto -mt-12 w-full flex-1 px-4 pb-14 sm:-mt-14 sm:px-6 ${width}`}>{children}</main>
+      <footer className="bg-navy px-4 py-6 text-sm text-white/75">
+        <div className="container-x flex flex-wrap gap-x-5 gap-y-3">
+          <Link to="/cursos" className="font-semibold text-white">Cursos</Link>
+          <Link to="/termos" className="hover:text-white">Termos</Link>
+          <Link to="/privacidade" className="hover:text-white">Privacidade</Link>
+          <button type="button" className="hover:text-white" onClick={() => setCookies(true)}>Preferências de cookies</button>
         </div>
       </footer>
+      <CookieBanner forceOpen={cookies} onClose={() => setCookies(false)} />
     </div>
   )
 }
