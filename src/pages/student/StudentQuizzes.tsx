@@ -93,7 +93,7 @@ export function StudentQuizzes() {
               )}
             </fieldset>
           ))}
-          {paper.questions.length > 0 && review.length === 0 && <button type="button" className="mt-4 rounded-2xl bg-navy px-5 py-3 font-bold text-white" onClick={() => void submit()}>Enviar respostas</button>}
+          {paper.questions.length > 0 && review.length === 0 && <button type="button" className="mt-4 btn-primary" onClick={() => void submit()}>Enviar respostas</button>}
           {result && <p className="mt-3 font-bold text-navy">{result}</p>}
         </div>
       )}

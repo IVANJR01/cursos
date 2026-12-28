@@ -1,116 +1,125 @@
-import { ArrowRight, BookOpen, GraduationCap } from 'lucide-react'
+import { ArrowRight, BookOpen, GraduationCap, MessageCircle, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { usePresell } from '../catalog/PresellContext'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
-import { enrollmentCta, formatOfferPrice } from '../lib/checkout'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
-import { CourseCardSkeleton } from './Skeleton'
-import { WhatsAppIcon } from './ui'
+import { PhoneChat } from './PhoneChat'
+import { WhatsAppIcon, ctaClass } from './ui'
+
+const tiles = [
+  { icon: BookOpen, t: 'Ensino Fundamental', d: 'Uma nova oportunidade para continuar sua jornada.' },
+  { icon: GraduationCap, t: 'Ensino Médio', d: 'Prepare-se para novas oportunidades acadêmicas e profissionais.' },
+]
+
+const badge = 'absolute z-10 hidden animate-float items-center gap-3 rounded-2xl border border-white/10 bg-white/95 px-4 py-3 shadow-card sm:flex'
+
+function HeroVisual({ institutionReady }: { institutionReady: boolean }) {
+  return (
+    <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+      <div className="absolute -inset-6 rounded-[40px] bg-gradient-to-tr from-electric/40 via-transparent to-sun/30 blur-3xl" aria-hidden />
+      <div className="relative py-4">
+        <div className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10" aria-hidden />
+        <div className="absolute left-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]" aria-hidden />
+        <PhoneChat />
+      </div>
+      <div className={`${badge} -left-2 top-[40%] lg:-left-8`}>
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-whatsapp/15 text-whatsapp"><MessageCircle className="h-5 w-5" /></span>
+        <div>
+          <p className="text-[11px] font-medium text-navy/55">Atendimento</p>
+          <p className="text-sm font-bold text-navy">pelo WhatsApp</p>
+        </div>
+      </div>
+      <div className={`${badge} -right-2 bottom-24 [animation-delay:1.5s] lg:-right-6`}>
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-electric/10 text-electric"><ShieldCheck className="h-5 w-5" /></span>
+        <div>
+          <p className="text-[11px] font-medium text-navy/55">{institutionReady ? 'Instituição' : 'Seus dados'}</p>
+          <p className="text-sm font-bold text-navy">{institutionReady ? 'autorizada' : 'protegidos'}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function Hero() {
-  const { settings, loading: settingsLoading } = useSiteSettings()
-  const { courses, loading } = usePresell()
+  const { settings, institutionReady } = useSiteSettings()
+  const { courses } = usePresell()
   const { openLead } = useExpressLead()
   const copy = settings.presell_copy ?? {}
-  const headline = copy.headline || copy.hero_title || 'Conclua o Ensino Fundamental ou o Ensino Médio'
-  const subheadline = copy.subheadline || copy.hero_subtitle || 'Escolha a etapa, veja as condições reais e siga a matrícula com conferência da equipe. Sem atalho e sem aprovação automática.'
-
+  const headline = copy.headline || copy.hero_title
+  const subheadline = copy.subheadline || copy.hero_subtitle
+    || 'Ensino Fundamental e Ensino Médio. Descubra as possibilidades para concluir sua trajetória escolar e conquistar novas oportunidades.'
   const primary = courses.find((course) => course.stage === 'medio' && course.checkoutAvailable)
     ?? courses.find((course) => course.checkoutAvailable)
 
   return (
-    <section id="topo" className="relative overflow-hidden bg-navy pb-16 pt-28 sm:pb-20 sm:pt-32">
-      <div className="absolute inset-0 bg-gradient-to-b from-electric/20 via-navy to-navy" aria-hidden />
-      <div className="absolute -top-24 left-1/2 h-72 w-[720px] -translate-x-1/2 rounded-full bg-electric/25 blur-[90px]" aria-hidden />
+    <section id="topo" className="relative overflow-hidden bg-navy pb-20 pt-28 sm:pt-32 lg:pb-28 lg:pt-36">
+      <div className="absolute inset-0 grid-bg" aria-hidden />
+      <div className="absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-electric/25 blur-[120px]" aria-hidden />
+      <div className="absolute -bottom-32 -right-20 h-80 w-80 rounded-full bg-sun/15 blur-[100px]" aria-hidden />
 
-      <div className="container-x relative">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sun">Ensino Fundamental e Ensino Médio</p>
-        {settingsLoading ? (
-          <div className="mt-4 space-y-3" aria-busy="true">
-            <div className="skeleton h-12 w-4/5 bg-white/10" />
-            <div className="skeleton h-6 w-3/5 bg-white/10" />
-          </div>
-        ) : (
-          <>
-            <h1 className="mt-4 max-w-3xl font-extrabold text-white">{headline}</h1>
-            <p className="mt-4 max-w-2xl text-base text-white/85 sm:text-lg">{subheadline}</p>
-          </>
-        )}
-
-        <div id="etapas" className="mt-8 grid gap-4 lg:grid-cols-2">
-          {loading ? (
-            <>
-              <CourseCardSkeleton />
-              <CourseCardSkeleton />
-            </>
-          ) : courses.map((course) => {
-            const medio = course.stage === 'medio'
-            const Icon = medio ? GraduationCap : BookOpen
-            const price = formatOfferPrice(course.priceCents)
-            const cta = enrollmentCta(course.priceCents, course.methodCount)
-            const body = (
-              <>
-                <div className="flex items-start justify-between gap-3">
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-electric text-white">
-                    <Icon className="h-6 w-6" />
-                  </span>
-                  {medio && (
-                    <span className="rounded-full bg-sun px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-navy">Mais procurado</span>
-                  )}
-                </div>
-                <h2 className="mt-4 text-2xl font-extrabold text-navy">{course.title}</h2>
-                <p className="mt-2 text-sm text-navy/70">{course.summary}</p>
-                <p className="mt-4 text-sm font-bold text-navy">
-                  {price && cta === 'checkout' ? price : <span className="rounded-full bg-mist px-3 py-1 text-navy">Consulte condições</span>}
-                </p>
-                <span className="btn-touch mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-sun px-4 font-extrabold text-navy">
-                  {cta === 'checkout' ? 'Ir para a matrícula' : 'Pedir atendimento'}
-                  <ArrowRight className="h-4 w-4" />
-                </span>
-              </>
-            )
-            if (cta === 'checkout') {
-              return (
-                <Link key={course.slug} to={`/matricula/${course.slug}`} className="block cursor-pointer rounded-2xl bg-white p-5 shadow-card transition hover:-translate-y-0.5">
-                  {body}
-                </Link>
-              )
-            }
-            return (
-              <button
-                key={course.slug}
-                type="button"
-                onClick={() => openLead({ stage: medio ? 'Ensino Médio' : 'Ensino Fundamental', courseSlug: course.slug, source: `card-${course.slug}` })}
-                className="block w-full cursor-pointer rounded-2xl bg-white p-5 text-left shadow-card transition hover:-translate-y-0.5"
-              >
-                {body}
-              </button>
-            )
-          })}
-        </div>
-
-        <div id="hero-cta" className="mt-6 flex flex-col gap-3 sm:flex-row">
-          {primary ? (
-            <Link to={`/matricula/${primary.slug}`} className="btn-touch inline-flex items-center justify-center gap-2 rounded-2xl bg-sun px-6 font-extrabold text-navy shadow-glow">
-              Quero me matricular <ArrowRight className="h-5 w-5" />
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={() => openLead({ source: 'hero-principal' })}
-              className="btn-touch inline-flex items-center justify-center gap-2 rounded-2xl bg-sun px-6 font-extrabold text-navy shadow-glow"
-            >
-              Quero me matricular <ArrowRight className="h-5 w-5" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => openLead({ source: 'hero-whatsapp' })}
-            className="btn-touch inline-flex items-center justify-center gap-2 rounded-2xl border border-white/25 px-6 font-bold text-white"
+      <div className="container-x relative grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
+        <div className="flex flex-col">
+          <a
+            href="#ensino-medio-online"
+            className="group inline-flex items-center gap-2 self-start rounded-full border border-sun/40 bg-sun/10 py-1.5 pl-1.5 pr-4 text-xs font-semibold text-white transition hover:bg-sun/20 sm:text-sm"
           >
-            <WhatsAppIcon className="h-5 w-5" /> Tirar dúvida no WhatsApp
-          </button>
+            <span className="whitespace-nowrap rounded-full bg-sun px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-navy sm:text-xs">Ensino Médio</span>
+            <span>{institutionReady ? 'Conheça a prova online' : 'Veja como concluir'}</span>
+            <ArrowRight className="h-4 w-4 shrink-0 text-sun transition group-hover:translate-x-0.5" />
+          </a>
+          <h1 className="mt-6 text-[2.6rem] font-extrabold leading-[1.02] text-white sm:text-6xl lg:text-[4.2rem]">
+            {headline || (
+              <>
+                SEU FUTURO <br className="hidden sm:block" />
+                <span className="text-gradient-sun animate-shine">NÃO PODE ESPERAR!</span>
+              </>
+            )}
+          </h1>
+          <p className="mt-5 font-display text-lg font-bold uppercase text-white/90 sm:text-2xl">
+            Conclua seus estudos e abra novas portas!
+          </p>
+          <p className="mt-4 max-w-xl text-base text-white/65 sm:text-lg">
+            {subheadline}
+          </p>
+
+          <div className="order-last mt-8 grid gap-3 sm:grid-cols-2 lg:order-none">
+            {tiles.map(({ icon: Icon, t, d }) => (
+              <a
+                key={t}
+                href="#etapas"
+                className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur transition hover:border-electric/60 hover:bg-white/[0.07]"
+              >
+                <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-electric/20 blur-2xl transition group-hover:bg-electric/40" />
+                <div className="relative flex items-start gap-4">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-electric text-white shadow-blue">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h2 className="font-display text-base font-extrabold uppercase text-white">{t}</h2>
+                    <p className="mt-1 text-sm leading-snug text-white/65">{d}</p>
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+
+          <div id="hero-cta" className="mt-8 flex flex-col gap-3 sm:flex-row">
+            {primary ? (
+              <Link to={`/matricula/${primary.slug}`} className={ctaClass('primary', 'lg')}>
+                Quero concluir meus estudos <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />
+              </Link>
+            ) : (
+              <button type="button" onClick={() => openLead({ source: 'hero-principal' })} className={ctaClass('primary', 'lg')}>
+                Quero concluir meus estudos <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />
+              </button>
+            )}
+            <button type="button" onClick={() => openLead({ source: 'hero-whatsapp' })} className={ctaClass('secondary', 'lg')}>
+              Falar com um consultor <WhatsAppIcon className="h-5 w-5" />
+            </button>
+          </div>
         </div>
+
+        <HeroVisual institutionReady={institutionReady} />
       </div>
     </section>
   )

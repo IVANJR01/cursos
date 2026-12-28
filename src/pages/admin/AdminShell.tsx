@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import { Logo } from '../../components/Header'
 
 const links = [
   { to: '/admin', label: 'Painel', end: true },
@@ -21,18 +22,19 @@ export function AdminShell({ title, children }: { title: string; children: React
   const visible = links.filter((link) => !link.admin || profile?.role === 'admin')
   return (
     <div className="min-h-screen bg-mist">
-      <header className="bg-navy px-4 py-4 text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-          <p className="font-extrabold">Painel</p>
-          <button type="button" className="text-sm text-white/80" onClick={() => void signOut()}>Sair</button>
+      <header className="relative overflow-hidden bg-navy px-4 pb-4 pt-4 text-white">
+        <div className="absolute -top-24 left-1/2 h-56 w-[600px] -translate-x-1/2 rounded-full bg-electric/25 blur-[90px]" aria-hidden />
+        <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-3">
+          <Logo />
+          <button type="button" className="btn-touch rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/85 hover:border-sun hover:text-sun" onClick={() => void signOut()}>Sair</button>
         </div>
-        <nav className="mx-auto mt-3 flex max-w-6xl gap-2 overflow-x-auto pb-1" aria-label="Painel administrativo">
+        <nav className="relative mx-auto mt-5 flex max-w-6xl gap-2 overflow-x-auto pb-1" aria-label="Painel administrativo">
           {visible.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
               end={link.end}
-              className={({ isActive }) => `whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold ${isActive ? 'bg-sun text-navy' : 'bg-white/10 text-white'}`}
+              className={({ isActive }) => `whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold ${isActive ? 'bg-sun text-navy' : 'bg-white/10 text-white'}`}
             >
               {link.label}
             </NavLink>

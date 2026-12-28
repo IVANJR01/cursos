@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { getWhatsAppLink } from '../lib/whatsapp'
 import { trackLead } from '../lib/tracking'
 
@@ -14,7 +14,13 @@ const styles: Record<Variant, string> = {
     'border-2 border-navy/15 text-navy hover:border-electric hover:text-electric',
 }
 
-/** Botão que abre o WhatsApp. Todos os CTAs da página usam este componente. */
+/** Aparência única dos botões da página, seja link, rota ou botão. */
+export function ctaClass(variant: Variant = 'primary', size: 'md' | 'lg' = 'md') {
+  const sz = size === 'lg' ? 'min-h-[60px] px-7 py-4 text-base sm:text-lg' : 'min-h-[52px] px-6 py-3 text-sm sm:text-[15px]'
+  return `group inline-flex items-center justify-center gap-2.5 rounded-2xl text-center font-bold uppercase leading-tight tracking-wide transition-all duration-300 [&>svg]:shrink-0 ${sz} ${styles[variant]}`
+}
+
+/** Botão que abre o WhatsApp. */
 export function CTAButton({
   children,
   variant = 'primary',
@@ -35,14 +41,13 @@ export function CTAButton({
   /** Quando informado, o botão vai para este link em vez do WhatsApp */
   href?: string
 }) {
-  const sz = size === 'lg' ? 'btn-touch px-8 text-base sm:text-lg' : 'btn-touch px-6 text-sm sm:text-[15px]'
   return (
     <a
       href={href ?? getWhatsAppLink(message) ?? '/#contato'}
       target={!href && getWhatsAppLink(message) ? '_blank' : undefined}
       rel={!href && getWhatsAppLink(message) ? 'noopener noreferrer' : undefined}
       onClick={() => trackLead(source)}
-      className={`group inline-flex items-center justify-center gap-2.5 rounded-2xl font-bold uppercase tracking-wide transition ${sz} ${styles[variant]} ${className}`}
+      className={`${ctaClass(variant, size)} ${className}`}
     >
       {children}
       {icon}
@@ -82,17 +87,9 @@ export function SectionTitle({
   )
 }
 
-/** Ativa a animação de entrada (.reveal) quando o elemento aparece na tela */
+/** Ativa a animação de entrada (.reveal), inclusive no que é carregado depois da página abrir. */
 export function useReveal() {
-  const done = useRef(false)
   useEffect(() => {
-    if (done.current) return
-    done.current = true
-    const els = document.querySelectorAll('.reveal')
-    if (!('IntersectionObserver' in window)) {
-      els.forEach((e) => e.classList.add('is-visible'))
-      return
-    }
     const io = new IntersectionObserver(
       (entries) =>
         entries.forEach((e) => {
@@ -103,7 +100,14 @@ export function useReveal() {
         }),
       { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
     )
-    els.forEach((e) => io.observe(e))
+    const observe = () => document.querySelectorAll('.reveal:not(.is-visible)').forEach((e) => io.observe(e))
+    observe()
+    const added = new MutationObserver(observe)
+    added.observe(document.body, { childList: true, subtree: true })
+    return () => {
+      io.disconnect()
+      added.disconnect()
+    }
   }, [])
 }
 

@@ -61,7 +61,7 @@ export function ExpressLeadForm({
         {wa ? (
           <>
             <p className="text-sm text-navy/75">Seu contato foi salvo. Você pode seguir a conversa no WhatsApp.</p>
-            <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-touch inline-flex w-full items-center justify-center rounded-2xl bg-sun px-5 font-extrabold text-navy">
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
               Continuar no WhatsApp
             </a>
           </>
@@ -81,10 +81,10 @@ export function ExpressLeadForm({
       }}
     >
       <label className="block text-sm font-semibold text-navy">Nome completo
-        <input className="btn-touch mt-1 w-full rounded-2xl border border-navy/10 px-4 text-base" value={nome} onChange={(e) => setNome(e.target.value)} required autoComplete="name" />
+        <input className="field" value={nome} onChange={(e) => setNome(e.target.value)} required autoComplete="name" />
       </label>
       <label className="block text-sm font-semibold text-navy">WhatsApp
-        <input className="btn-touch mt-1 w-full rounded-2xl border border-navy/10 px-4 text-base" type="tel" inputMode="numeric" placeholder="(DD) 9XXXX-XXXX" value={telefone} onChange={(e) => setTelefone(maskWhatsApp(e.target.value))} required />
+        <input className="field" type="tel" inputMode="numeric" placeholder="(DD) 9XXXX-XXXX" value={telefone} onChange={(e) => setTelefone(maskWhatsApp(e.target.value))} required />
       </label>
       <fieldset>
         <legend className="text-sm font-semibold text-navy">Etapa desejada</legend>
@@ -99,7 +99,7 @@ export function ExpressLeadForm({
       </fieldset>
       <p className="text-xs text-navy/60">{CONSENT_TEXT}</p>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      <button type="submit" disabled={busy} className="btn-touch w-full rounded-2xl bg-sun px-5 font-extrabold text-navy disabled:opacity-60">
+      <button type="submit" disabled={busy} className="btn-primary w-full">
         {busy ? 'Salvando…' : 'Salvar e continuar'}
       </button>
     </form>

@@ -30,7 +30,7 @@ export function StudentHome() {
 
   useEffect(() => {
     if (!supabase) {
-      setError('A área do aluno aparece quando o projeto novo estiver configurado.')
+      setError('A área do aluno está indisponível no momento. Tente de novo mais tarde.')
       return
     }
     void supabase.rpc('student_dashboard').then(({ data, error: rpcError }) => {
@@ -47,14 +47,14 @@ export function StudentHome() {
       {!error && rows.length === 0 && (
         <div className="rounded-3xl bg-white p-6 shadow-card">
           <p className="text-navy/70">Você ainda não tem matrícula. Veja os cursos publicados e peça orientação.</p>
-          <Link to="/cursos" className="mt-4 inline-flex rounded-2xl bg-navy px-5 py-3 font-bold text-white">Ver cursos</Link>
+          <Link to="/cursos" className="btn-primary mt-4">Ver cursos</Link>
         </div>
       )}
       {featured && rows[0] && (
-        <div className="mb-4 rounded-3xl bg-navy p-5 text-white">
+        <div className="mb-4 rounded-3xl bg-gradient-to-br from-electric via-electric-600 to-navy p-6 text-white shadow-blue">
           <p className="text-sm text-sun">Próximo passo</p>
           <p className="mt-1 text-xl font-extrabold">{featured.text}</p>
-          <Link to={featured.to} className="mt-3 inline-block font-bold text-sun">Continuar</Link>
+          <Link to={featured.to} className="btn-primary mt-5">Continuar</Link>
         </div>
       )}
       <ul className="grid gap-4">

@@ -92,7 +92,7 @@ export function StudentCourse() {
             {(current.content_kind === 'text' || current.content) && (
               <div className="prose mt-4 max-w-none text-navy/80" dangerouslySetInnerHTML={{ __html: renderSafeMarkdown(current.content) }} />
             )}
-            <button type="button" className="mt-6 rounded-2xl bg-navy px-5 py-3 font-bold text-white" onClick={() => void toggle(current)}>
+            <button type="button" className="mt-6 btn-primary" onClick={() => void toggle(current)}>
               {done.includes(current.id) ? 'Desmarcar conclusão' : 'Marcar como concluída'}
             </button>
           </article>

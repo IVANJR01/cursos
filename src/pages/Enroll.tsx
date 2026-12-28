@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Check } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ExpressLeadForm } from '../components/ExpressLeadForm'
@@ -106,6 +107,25 @@ function proofExt(file: File) {
   if (file.type === 'image/webp') return 'webp'
   if (file.type === 'image/jpeg') return 'jpg'
   return 'img'
+}
+
+function CheckoutSteps({ step }: { step: number }) {
+  return (
+    <ol className="mt-5 flex items-center gap-2">
+      {['Dados', 'Pagamento', 'Comprovante'].map((label, i) => {
+        const n = i + 1
+        return (
+          <li key={label} aria-current={n === step ? 'step' : undefined} className={`flex items-center gap-2 ${i < 2 ? 'flex-1' : ''}`}>
+            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${n < step ? 'bg-electric text-white' : n === step ? 'bg-navy text-sun' : 'bg-navy/10 text-navy/60'}`}>
+              {n < step ? <Check className="h-4 w-4" aria-label="Concluído" /> : n}
+            </span>
+            <span className={`text-xs font-bold sm:text-sm ${n === step ? 'text-navy' : 'text-navy/60'}`}>{label}</span>
+            {i < 2 && <span className="h-0.5 flex-1 rounded bg-navy/10" aria-hidden />}
+          </li>
+        )
+      })}
+    </ol>
+  )
 }
 
 export function Enroll() {
@@ -414,13 +434,7 @@ export function Enroll() {
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <section>
             <h1 className="font-extrabold text-navy">Matrícula</h1>
-            <ol className="mt-4 flex flex-wrap gap-2 text-xs font-bold uppercase tracking-wider text-navy/60">
-              <li className={step === 1 ? 'text-electric' : ''}>1 Seus dados</li>
-              <li aria-hidden>→</li>
-              <li className={step === 2 ? 'text-electric' : ''}>2 Pagamento</li>
-              <li aria-hidden>→</li>
-              <li className={step === 3 ? 'text-electric' : ''}>3 Comprovante e próximo passo</li>
-            </ol>
+            <CheckoutSteps step={step} />
 
             {loading && <div className="mt-6"><PaymentMethodsSkeleton /></div>}
 
@@ -452,7 +466,7 @@ export function Enroll() {
               <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 shadow-card" role="status">
                 <h2 className="text-xl font-extrabold text-navy">Confirme seu e-mail</h2>
                 <p className="text-sm text-navy/75">Enviamos um link de confirmação. Depois de confirmar, volte e entre para continuar a matrícula deste curso.</p>
-                <button type="button" className="btn-touch w-full rounded-2xl bg-navy px-5 font-bold text-white" onClick={() => { setNeedsConfirmation(false); setAuthMode('entrar') }}>
+                <button type="button" className="btn-dark w-full" onClick={() => { setNeedsConfirmation(false); setAuthMode('entrar') }}>
                   Já confirmei, entrar
                 </button>
                 {helpWa ? (
@@ -485,16 +499,16 @@ export function Enroll() {
                 </div>
                 {authMode === 'criar' && (
                   <label className="block text-sm font-semibold text-navy">Nome
-                    <input className="btn-touch mt-1 w-full rounded-2xl border border-navy/10 px-4 text-base" value={fullName} onChange={(e) => setFullName(e.target.value)} required autoComplete="name" />
+                    <input className="field" value={fullName} onChange={(e) => setFullName(e.target.value)} required autoComplete="name" />
                   </label>
                 )}
                 <label className="block text-sm font-semibold text-navy">E-mail
-                  <input type="email" className="btn-touch mt-1 w-full rounded-2xl border border-navy/10 px-4 text-base" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+                  <input type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
                 </label>
                 <label className="block text-sm font-semibold text-navy">Senha
-                  <input type="password" className="btn-touch mt-1 w-full rounded-2xl border border-navy/10 px-4 text-base" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={authMode === 'criar' ? 'new-password' : 'current-password'} />
+                  <input type="password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={authMode === 'criar' ? 'new-password' : 'current-password'} />
                 </label>
-                <button className="btn-touch w-full rounded-2xl bg-sun px-5 font-extrabold text-navy" type="submit">
+                <button className="btn-primary w-full" type="submit">
                   {authMode === 'criar' ? 'Criar minha conta' : 'Entrar'}
                 </button>
               </form>
@@ -512,7 +526,7 @@ export function Enroll() {
                     <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="font-semibold text-electric">Privacidade</a>.
                   </span>
                 </label>
-                <button type="button" disabled={busy} onClick={() => void start()} className="btn-touch rounded-2xl bg-navy px-5 font-bold text-white disabled:opacity-60">
+                <button type="button" disabled={busy} onClick={() => void start()} className="btn-dark">
                   Continuar para o pagamento
                 </button>
               </div>
@@ -599,9 +613,9 @@ export function Enroll() {
                   <li>4. Prova</li>
                 </ol>
                 <p className="text-sm font-semibold text-navy">Identificador: {shortEnrollmentId(enrollmentId)}</p>
-                <Link to="/aluno" className="btn-touch inline-flex items-center justify-center rounded-2xl bg-navy px-5 font-bold text-white">Ir para Minha Área do Aluno</Link>
+                <Link to="/aluno" className="btn-dark">Ir para Minha Área do Aluno</Link>
                 {followWa && (
-                  <a href={followWa} target="_blank" rel="noopener noreferrer" className="btn-touch ml-0 mt-2 inline-flex w-full items-center justify-center rounded-2xl bg-sun px-5 font-extrabold text-navy sm:ml-3 sm:mt-0 sm:w-auto">
+                  <a href={followWa} target="_blank" rel="noopener noreferrer" className="btn-primary ml-0 mt-2 w-full sm:ml-3 sm:mt-0 sm:w-auto">
                     Enviar mensagem no WhatsApp
                   </a>
                 )}

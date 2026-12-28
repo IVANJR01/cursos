@@ -75,33 +75,35 @@ export function CourseDetail() {
   if (missing) {
     return (
       <PublicShell title="Curso não encontrado">
-        <Link to="/cursos" className="font-bold text-electric">Voltar aos cursos</Link>
+        <Link to="/cursos" className="btn-primary">Voltar aos cursos</Link>
       </PublicShell>
     )
   }
 
-  if (!course || !methodsReady) return <PublicShell title="Curso"><p>Carregando…</p></PublicShell>
+  if (!course || !methodsReady) return <PublicShell title="Curso"><p className="rounded-3xl bg-white p-6 shadow-card">Carregando…</p></PublicShell>
 
   const price = formatOfferPrice(checkout?.price_cents ?? 0)
   const canPay = Boolean(checkout?.checkout_available && checkoutDisplayOpen(checkout.price_cents ?? 0, Array.from({ length: methodCount })))
 
   return (
     <PublicShell title={course.title}>
+      <div className="rounded-3xl bg-white p-6 shadow-card sm:p-8">
       {course.stage && <p className="mb-2 text-xs font-bold uppercase tracking-wider text-electric">{stageLabel[course.stage] ?? course.stage}</p>}
       <p className="text-navy/70">{course.summary}</p>
       <p className="mt-3 font-bold text-navy">{canPay && price ? price : 'Consulte condições'}</p>
       {canPay ? (
-        <Link to={`/matricula/${course.slug}`} className="btn-touch mt-6 inline-flex items-center rounded-2xl bg-sun px-6 font-extrabold text-navy">
+        <Link to={`/matricula/${course.slug}`} className="btn-primary mt-6">
           Ir para a matrícula
         </Link>
       ) : (
-        <div className="mt-6 rounded-2xl bg-sun/20 p-4 text-sm text-navy">
+        <div className="mt-6 rounded-2xl bg-mist p-5 text-[15px] text-navy/80">
           A matrícula deste curso começa pelo atendimento. Deixe seus dados e a equipe explica os próximos passos.
           <div className="mt-3">
-            <button type="button" className="font-bold text-electric" onClick={() => openLead({ courseSlug: course.slug, source: 'curso-detalhe' })}>Pedir orientação</button>
+            <button type="button" className="btn-primary" onClick={() => openLead({ courseSlug: course.slug, source: 'curso-detalhe' })}>Pedir orientação</button>
           </div>
         </div>
       )}
+      </div>
     </PublicShell>
   )
 }
