@@ -18,12 +18,16 @@
   .eyebrow { @apply inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em]; }
   .grid-bg {
     background-image:
-      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
     background-size: 48px 48px;
     mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
   }
+  .text-gradient-sun { @apply bg-gradient-to-r from-sun via-sun-300 to-sun bg-clip-text text-transparent; background-size: 200% 100%; }
   .btn-touch { min-height: 48px; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-sun px-6 py-3 text-center text-[15px] font-extrabold uppercase tracking-wide text-navy shadow-glow transition hover:bg-sun-300 disabled:opacity-60; min-height: 52px; }
+  .btn-dark { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-navy px-6 py-3 text-center text-[15px] font-bold text-white transition hover:bg-navy-800 disabled:opacity-60; min-height: 52px; }
+  .field { @apply mt-1.5 w-full rounded-2xl border border-navy/10 bg-white px-4 py-3 text-base font-normal text-navy outline-none transition placeholder:text-navy/35 focus:border-electric focus:ring-4 focus:ring-electric/15; min-height: 52px; }
   @media (max-width: 430px) {
     .btn-touch { min-height: 52px; }
   }
@@ -33,7 +37,7 @@
   }
 }
 
-.reveal { opacity: .72; transform: translateY(8px); transition: opacity 180ms ease, transform 180ms ease; }
+.reveal { opacity: .45; transform: translateY(16px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
 .reveal.is-visible { opacity: 1; transform: none; }
 
 @keyframes skeleton { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }

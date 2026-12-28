@@ -4,8 +4,8 @@ import { isStaff, useAuth } from '../auth/AuthContext'
 import { MIN_PASSWORD_LENGTH, newPasswordError } from '../lib/passwordRecovery'
 import { PublicShell } from './PublicShell'
 
-const field = 'mt-1 w-full rounded-2xl border border-navy/10 px-4 py-3'
-const button = 'w-full rounded-2xl bg-navy py-3 font-bold text-white disabled:opacity-60'
+const field = 'field'
+const button = 'btn-primary w-full'
 
 function RequestLink({ expired }: { expired: boolean }) {
   const { resetPassword } = useAuth()
@@ -15,9 +15,9 @@ function RequestLink({ expired }: { expired: boolean }) {
   const [busy, setBusy] = useState(false)
 
   return (
-    <PublicShell title="Recuperar senha">
+    <PublicShell narrow title="Recuperar senha">
       {expired && (
-        <p role="alert" className="mb-4 rounded-2xl bg-sun/20 p-4 text-sm text-navy">
+        <p role="alert" className="mb-4 rounded-2xl bg-sun p-4 font-semibold text-sm text-navy">
           Este link venceu ou já foi usado. Peça um novo abaixo.
         </p>
       )}
@@ -54,7 +54,7 @@ function NewPassword({ onSaved }: { onSaved: () => void }) {
   const [busy, setBusy] = useState(false)
 
   return (
-    <PublicShell title="Criar nova senha">
+    <PublicShell narrow title="Criar nova senha">
       <form
         className="space-y-4 rounded-3xl bg-white p-6 shadow-card"
         noValidate
@@ -92,7 +92,7 @@ export function ResetPassword() {
 
   if (saved) {
     return (
-      <PublicShell title="Senha alterada">
+      <PublicShell narrow title="Senha alterada">
         <div role="status" className="rounded-3xl bg-white p-6 shadow-card">
           <p className="text-navy/80">Sua nova senha já está valendo.</p>
           <Link to={isStaff(profile?.role) ? '/admin' : '/aluno'} className="mt-4 inline-block font-bold text-electric">Entrar na minha área</Link>
@@ -100,7 +100,7 @@ export function ResetPassword() {
       </PublicShell>
     )
   }
-  if (recovery === 'valid' && !ready) return <PublicShell title="Criar nova senha"><p>Carregando…</p></PublicShell>
+  if (recovery === 'valid' && !ready) return <PublicShell narrow title="Criar nova senha"><p className="rounded-3xl bg-white p-6 shadow-card">Carregando…</p></PublicShell>
   if (recovery === 'valid' && session) {
     return <NewPassword onSaved={() => { clearRecovery(); setSaved(true) }} />
   }

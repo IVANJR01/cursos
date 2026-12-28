@@ -8,7 +8,7 @@ import { getConsent, loadTrackers, setConsent, trackLead } from '../lib/tracking
 import { useSiteSettings } from '../settings/SiteSettingsContext'
 import { WhatsAppIcon } from './ui'
 
-export function FloatingWhatsApp({ lift = false }: { lift?: boolean }) {
+export function FloatingWhatsApp() {
   const { openLead } = useExpressLead()
   return (
     <button
@@ -18,10 +18,9 @@ export function FloatingWhatsApp({ lift = false }: { lift?: boolean }) {
         openLead({ source: 'botao-flutuante' })
       }}
       aria-label="Pedir atendimento"
-      className={`fixed right-4 z-40 h-14 w-14 place-items-center rounded-full bg-whatsapp text-white shadow-card transition hover:scale-105 ${
-        lift ? 'grid bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-5' : 'hidden sm:grid bottom-5'
-      }`}
+      className={`fixed right-4 z-40 h-14 w-14 place-items-center rounded-full bg-whatsapp text-white shadow-card transition hover:scale-105 hidden bottom-5 sm:grid`}
     >
+      <span className="absolute inset-0 animate-pulseRing rounded-full bg-whatsapp" aria-hidden />
       <WhatsAppIcon className="relative h-7 w-7" />
     </button>
   )
@@ -32,39 +31,45 @@ export function MobileStickyBar({ afterHero }: { afterHero: boolean }) {
   const { openLead } = useExpressLead()
   const priced = courses.find((course) => course.checkoutAvailable)
   const price = priced ? formatOfferPrice(priced.priceCents) : null
+  const enroll = 'flex flex-1 flex-col items-center justify-center rounded-2xl border border-sun/40 px-2 py-2 text-center leading-tight text-sun'
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-navy px-3 pt-3 transition-transform sm:hidden ${
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-navy/95 px-3 pt-3 backdrop-blur-xl transition-transform duration-300 sm:hidden ${
         afterHero ? 'translate-y-0' : 'translate-y-full'
       }`}
       style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
     >
-      <div className="flex items-center gap-3">
-        {price && <p className="shrink-0 text-sm font-extrabold text-sun">{price}</p>}
+      <div className="flex gap-2">
         {priced ? (
-          <a href={`/matricula/${priced.slug}`} className="btn-touch flex flex-1 items-center justify-center rounded-2xl bg-sun px-3 font-extrabold text-navy">
-            Quero me matricular
-          </a>
+          <Link to={`/matricula/${priced.slug}`} className={enroll}>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">{price ?? priced.title}</span>
+            <span className="text-sm font-extrabold">Matricule-se</span>
+          </Link>
         ) : (
-          <button
-            type="button"
-            onClick={() => openLead({ source: 'barra-mobile' })}
-            className="btn-touch flex flex-1 items-center justify-center rounded-2xl bg-sun px-3 font-extrabold text-navy"
-          >
-            Pedir atendimento
-          </button>
+          <a href="/#etapas" className={enroll}>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Etapas</span>
+            <span className="text-sm font-extrabold">Ver cursos</span>
+          </a>
         )}
+        <button
+          type="button"
+          onClick={() => openLead({ source: 'barra-mobile' })}
+          className="flex flex-[1.6] items-center justify-center gap-2 rounded-2xl bg-whatsapp px-3 py-3.5 text-[15px] font-extrabold uppercase tracking-wide text-navy shadow-[0_8px_24px_-6px_rgba(37,211,102,0.7)]"
+        >
+          <WhatsAppIcon className="h-5 w-5" /> Falar agora
+        </button>
       </div>
     </div>
   )
 }
 
-export function CookieBanner({ forceOpen, onClose, belowHeader = false }: { forceOpen: boolean; onClose: () => void; belowHeader?: boolean }) {
+export function CookieBanner({ forceOpen, onClose }: { forceOpen: boolean; onClose: () => void }) {
   const { settings } = useSiteSettings()
   const [visible, setVisible] = useState(false)
   const [analytics, setAnalytics] = useState(false)
   const [marketing, setMarketing] = useState(false)
+  const [choosing, setChoosing] = useState(false)
   useEffect(() => {
     if (getConsent() === null) setVisible(true)
     else loadTrackers()
@@ -91,31 +96,35 @@ export function CookieBanner({ forceOpen, onClose, belowHeader = false }: { forc
 
   return (
     <div role="dialog" aria-live="polite" aria-label="Aviso de cookies"
-      className={`relative z-30 mx-auto max-w-xl rounded-2xl border border-navy/10 bg-mist p-4 shadow-card sm:bg-white sm:p-5 ${belowHeader ? 'mt-[72px]' : 'mt-4'}`}>
+      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-2xl border border-navy/10 bg-white p-4 shadow-2xl sm:bottom-6 sm:left-6 sm:right-auto sm:mx-0 sm:rounded-3xl sm:p-5">
       <div className="flex gap-3">
         <Cookie className="h-6 w-6 shrink-0 text-electric" />
         <p className="text-xs text-navy/80 sm:text-sm">
-          {settings.cookie_banner_text || 'Cookies essenciais mantêm o site funcionando. Analytics e marketing só são ativados com a sua escolha.'}{' '}
+          {settings.cookie_banner_text || 'Cookies essenciais mantêm o site funcionando. Os de medição e anúncios só são ativados com a sua escolha.'}{' '}
           <Link to="/privacidade" className="font-semibold text-electric underline">Privacidade</Link>
           {' · '}
           <Link to="/termos" className="font-semibold text-electric underline">Termos</Link>
+          {!choosing && (
+            <>
+              {' · '}
+              <button type="button" onClick={() => setChoosing(true)} className="font-semibold text-electric underline">Escolher</button>
+            </>
+          )}
         </p>
       </div>
-      <label className="mt-3 flex items-center gap-2 text-xs text-navy/70">
-        <input type="checkbox" checked disabled /> Essenciais
-      </label>
-      <label className="mt-2 flex items-center gap-2 text-xs text-navy/70">
-        <input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} /> Analytics
-      </label>
-      <label className="mt-2 flex items-center gap-2 text-xs text-navy/70">
-        <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} /> Marketing
-      </label>
+      {choosing && (
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-navy/75">
+          <label className="flex items-center gap-2"><input type="checkbox" className="accent-electric" checked disabled /> Essenciais</label>
+          <label className="flex items-center gap-2"><input type="checkbox" className="accent-electric" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} /> Medição de visitas</label>
+          <label className="flex items-center gap-2"><input type="checkbox" className="accent-electric" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} /> Anúncios</label>
+        </div>
+      )}
       <div className="mt-3 flex gap-2">
-        <button type="button" onClick={() => void save({ analytics: false, marketing: false })} className="btn-touch flex-1 rounded-xl border border-navy/15 px-4 text-sm font-semibold text-navy hover:bg-mist">
+        <button type="button" onClick={() => void save({ analytics: false, marketing: false })} className="min-h-[44px] flex-1 rounded-xl border border-navy/15 px-3 text-sm font-semibold text-navy hover:bg-mist">
           Só essenciais
         </button>
-        <button type="button" onClick={() => void save({ analytics, marketing })} className="btn-touch flex-1 rounded-xl bg-electric px-4 text-sm font-bold text-white hover:bg-electric-600">
-          Salvar escolhas
+        <button type="button" onClick={() => void save(choosing ? { analytics, marketing } : { analytics: true, marketing: true })} className="min-h-[44px] flex-1 rounded-xl bg-electric px-3 text-sm font-bold text-white hover:bg-electric-600">
+          {choosing ? 'Salvar escolhas' : 'Aceitar'}
         </button>
       </div>
     </div>

@@ -31,6 +31,14 @@ export function FAQ() {
       a: 'O formulário registra o contato e, em seguida, você pode seguir a conversa pelo WhatsApp.',
     },
     {
+      q: 'Como fico sabendo o valor?',
+      a: 'Quando o curso não mostra o preço no site, peça atendimento. A equipe informa o valor e as condições antes de qualquer pagamento.',
+    },
+    {
+      q: 'O pagamento libera a matrícula na hora?',
+      a: 'Pix e link de pagamento passam pela conferência da equipe. Voltar da página de pagamento não aprova a matrícula.',
+    },
+    {
       q: 'Qual o prazo?',
       a: institutionReady
         ? 'O prazo é o informado pela instituição responsável, depois da conclusão das etapas exigidas.'
@@ -45,7 +53,7 @@ export function FAQ() {
   ]
 
   return (
-    <section id="faq" className="bg-mist py-14 sm:py-20">
+    <section id="faq" className="bg-mist py-14 sm:py-28">
       <div className="container-x max-w-3xl">
         <SectionTitle eyebrow="Dúvidas" title="Perguntas frequentes" />
         <div className="space-y-3">
