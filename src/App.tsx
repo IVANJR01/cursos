@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useAuth } from './auth/AuthContext'
 import { RequireStaff, RequireStudent } from './auth/guards'
 import { CourseDetail } from './pages/CourseDetail'
 import { Courses } from './pages/Courses'
@@ -18,6 +19,12 @@ function AreaFallback() {
 }
 
 export default function App() {
+  const { recovery } = useAuth()
+  const { pathname } = useLocation()
+
+  // Se o e-mail abrir o site em outra página, o aluno ainda precisa criar a senha nova.
+  if (recovery === 'valid' && pathname !== '/recuperar-senha') return <Navigate to="/recuperar-senha" replace />
+
   return (
     <Routes>
       <Route path="/" element={<Landing />} />

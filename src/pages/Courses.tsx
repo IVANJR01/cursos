@@ -25,7 +25,7 @@ export function Courses() {
         { id: 'local-fundamental', slug: 'ensino-fundamental', title: 'Ensino Fundamental', summary: 'Orientação para conclusão do Ensino Fundamental.', stage: 'fundamental', checkoutAvailable: false, priceCents: 0 },
         { id: 'local-medio', slug: 'ensino-medio', title: 'Ensino Médio', summary: 'Orientação para conclusão do Ensino Médio.', stage: 'medio', checkoutAvailable: false, priceCents: 0 },
       ])
-      setError('O catálogo completo aparece assim que os cursos forem publicados.')
+      setError('Fale com a equipe para conhecer os requisitos e as condições de cada curso.')
       setLoading(false)
       return
     }

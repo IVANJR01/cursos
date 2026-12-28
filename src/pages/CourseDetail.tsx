@@ -34,7 +34,7 @@ export function CourseDetail() {
           id: 'local-fundamental',
           slug: 'ensino-fundamental',
           title: 'Ensino Fundamental',
-          summary: 'Orientação para conclusão do Ensino Fundamental. O catálogo completo aparece assim que os cursos forem publicados.',
+          summary: 'Orientação para conclusão do Ensino Fundamental. Fale com a equipe para conhecer os requisitos e as condições.',
           stage: 'fundamental',
         },
         'ensino-medio': {
@@ -42,7 +42,7 @@ export function CourseDetail() {
           slug: 'ensino-medio',
           title: 'Ensino Médio',
           stage: 'medio',
-          summary: 'Orientação para conclusão do Ensino Médio. O pagamento direto só aparece com preço e meio de pagamento configurados.',
+          summary: 'Orientação para conclusão do Ensino Médio. Fale com a equipe para conhecer os requisitos e as condições.',
         },
       }
       const local = fallback[slug]
@@ -96,7 +96,7 @@ export function CourseDetail() {
         </Link>
       ) : (
         <div className="mt-6 rounded-2xl bg-sun/20 p-4 text-sm text-navy">
-          O pagamento direto ainda não está disponível para este curso. Deixe seus dados para o atendimento.
+          A matrícula deste curso começa pelo atendimento. Deixe seus dados e a equipe explica os próximos passos.
           <div className="mt-3">
             <button type="button" className="font-bold text-electric" onClick={() => openLead({ courseSlug: course.slug, source: 'curso-detalhe' })}>Pedir orientação</button>
           </div>

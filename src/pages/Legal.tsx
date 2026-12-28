@@ -4,7 +4,7 @@ export function Terms() {
   return (
     <PublicShell title="Termos de uso">
       <p className="text-navy/70">
-        Este site presta orientação sobre conclusão de estudos. Condições de matrícula, avaliação e certificação dependem da instituição e só são apresentadas quando os dados oficiais estiverem cadastrados.
+        Este site presta orientação sobre conclusão de estudos. Condições de matrícula, avaliação e certificação dependem da instituição responsável e são informadas antes da contratação.
       </p>
     </PublicShell>
   )

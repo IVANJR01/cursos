@@ -1,0 +1,137 @@
+// Aplica todas as migrações em um Postgres local, em memória, e percorre o pagamento.
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import test, { before } from 'node:test'
+import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+
+const migrations = new URL('../supabase/migrations/', import.meta.url)
+const db = new PGlite({ extensions: { pgcrypto } })
+let admin
+
+// O mínimo do Supabase de que as migrações dependem, com os privilégios padrão antigos,
+// que são o cenário mais permissivo.
+const supabaseStub = `
+create role anon; create role authenticated; create role service_role bypassrls;
+create schema auth; create schema storage;
+grant usage on schema auth, storage, public to anon, authenticated, service_role;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}');
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
+grant execute on function auth.uid() to public;
+create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid);
+alter table storage.objects enable row level security;
+create function storage.foldername(n text) returns text[] language sql immutable as $$
+  select (string_to_array(n, '/'))[1:array_length(string_to_array(n, '/'), 1) - 1] $$;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+`
+
+async function as(role, uid, sql, params = []) {
+  await db.query(`select set_config('app.uid', $1, false)`, [uid ?? ''])
+  await db.exec(`set role ${role}`)
+  try {
+    return (await db.query(sql, params)).rows[0]
+  } finally {
+    await db.exec('reset role')
+  }
+}
+
+const one = async (sql, params) => (await db.query(sql, params)).rows[0]
+
+async function newUser(email) {
+  return (await one('insert into auth.users (email) values ($1) returning id', [email])).id
+}
+
+async function newEnrollment(email) {
+  const student = await newUser(email)
+  const { r } = await as('authenticated', student, `select public.start_enrollment('ensino-medio') r`)
+  return { student, enrollment: r.enrollment_id }
+}
+
+const enrollmentStatus = async (id) => (await one('select status from public.enrollments where id = $1', [id])).status
+
+before(async () => {
+  await db.exec(supabaseStub)
+  const files = readdirSync(migrations).filter((file) => file.endsWith('.sql')).sort()
+  for (const file of files) await db.exec(readFileSync(new URL(file, migrations), 'utf8'))
+  // Executar de novo não pode falhar.
+  await db.exec(readFileSync(new URL('20261228210000_correcoes_urgentes.sql', migrations), 'utf8'))
+
+  admin = await newUser('admin@teste.local')
+  await db.exec(`
+    alter table public.profiles disable trigger user;
+    update public.profiles set role = 'admin' where id = '${admin}';
+    alter table public.profiles enable trigger user;
+    update public.site_settings set pix_key = 'chave', pix_recipient_name = 'Teste', mercadopago_ready = true, default_exam_url = 'https://prova.test/' where id = 1;
+    update public.offers set price_cents = 10000;
+  `)
+})
+
+test('student sends a Pix proof and staff approves it', async () => {
+  const { student, enrollment } = await newEnrollment('pix@teste.local')
+  const path = `${student}/${enrollment}/comprovante.pdf`
+  const { r } = await as('authenticated', student, 'select public.submit_pix_proof($1, $2) r', [enrollment, path])
+  assert.equal(r.status, 'pendente')
+  assert.equal(r.amount_cents, 10000)
+  assert.equal(await enrollmentStatus(enrollment), 'pagamento_em_analise')
+
+  await assert.rejects(as('authenticated', student, `select public.review_manual_payment($1, true, '')`, [r.payment_id]), /Sem permissão/)
+  await as('authenticated', admin, `select public.review_manual_payment($1, true, '')`, [r.payment_id])
+  assert.equal(await enrollmentStatus(enrollment), 'ativa')
+  await assert.rejects(as('authenticated', student, 'select public.submit_pix_proof($1, $2)', [enrollment, path]), /não aceita novo comprovante/)
+})
+
+test('refused Pix goes back to waiting for payment', async () => {
+  const { student, enrollment } = await newEnrollment('recusa@teste.local')
+  const { r } = await as('authenticated', student, 'select public.submit_pix_proof($1, $2) r', [enrollment, `${student}/${enrollment}/a.png`])
+  await as('authenticated', admin, `select public.review_manual_payment($1, false, 'Valor diferente')`, [r.payment_id])
+  assert.equal(await enrollmentStatus(enrollment), 'aguardando_pagamento')
+})
+
+test('Mercado Pago webhook activates the enrollment only with the right amount', async () => {
+  const { student, enrollment } = await newEnrollment('mp@teste.local')
+  await db.query(
+    `insert into public.payments (enrollment_id, profile_id, method, amount_cents, provider, external_reference)
+     values ($1, $2, 'cartao', 10000, 'mercadopago', 'ref-1')`, [enrollment, student])
+  const apply = `select public.apply_mercadopago_payment('99', 'ref-1', 'approved', $1) r`
+
+  for (const role of ['anon', 'authenticated']) {
+    await assert.rejects(as(role, student, apply, [10000]), /permission denied/)
+  }
+  assert.equal((await as('service_role', null, apply, [100])).r.reason, 'amount_mismatch')
+  assert.equal(await enrollmentStatus(enrollment), 'aguardando_pagamento')
+  assert.equal((await as('service_role', null, apply, [10000])).r.applied, true)
+  assert.equal(await enrollmentStatus(enrollment), 'ativa')
+})
+
+test('external link proof is registered for review', async () => {
+  const method = await one(
+    `insert into public.payment_methods (name, method_type, is_active, public_config)
+     values ('Link', 'external_link', true, '{"checkout_url":"https://pagamento.test/x"}') returning id`)
+  const { student, enrollment } = await newEnrollment('link@teste.local')
+  await as('authenticated', student, 'select public.start_external_payment($1, $2, $3)', [enrollment, method.id, `${student}/${enrollment}/a.jpg`])
+  assert.equal(await enrollmentStatus(enrollment), 'pagamento_em_analise')
+  await db.query('delete from public.payments where payment_method_id = $1', [method.id])
+  await db.query('delete from public.payment_methods where id = $1', [method.id])
+})
+
+test('student cannot create or change an enrollment directly', async () => {
+  const student = await newUser('fraude@teste.local')
+  await assert.rejects(as('authenticated', student,
+    `insert into public.enrollments (profile_id, course_id, offer_id, status, certificate_status, certificate_code)
+     select $1, course_id, id, 'aguardando_pagamento', 'emitido', 'FALSO' from public.offers limit 1`, [student]), /permission denied/)
+
+  const own = await newEnrollment('fraude2@teste.local')
+  // Mesmo que um UPDATE direto volte a ser permitido, o gatilho protege os campos.
+  await db.exec(`grant update on public.enrollments to authenticated;
+    create policy teste_update on public.enrollments for update to authenticated using (true) with check (true);`)
+  await assert.rejects(as('authenticated', own.student, `update public.enrollments set status = 'ativa' where id = $1`, [own.enrollment]), /só a equipe altera/)
+    .finally(() => db.exec('drop policy teste_update on public.enrollments; revoke update on public.enrollments from authenticated'))
+  assert.equal(await enrollmentStatus(own.enrollment), 'aguardando_pagamento')
+})
+
+test('course texts do not expose internal configuration', async () => {
+  const { rows } = await db.query('select summary from public.courses')
+  for (const { summary } of rows) assert.doesNotMatch(summary, /configurad|checkout/i)
+})

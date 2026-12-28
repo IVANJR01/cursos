@@ -110,7 +110,7 @@ export function ExpressLeadDrawer() {
                 </a>
               </>
             ) : (
-              <p className="text-sm text-navy/75">Recebemos seu pedido. A equipe retorna assim que o canal de atendimento estiver disponível.</p>
+              <p className="text-sm text-navy/75">Recebemos seu pedido. A equipe vai falar com você pelo WhatsApp informado.</p>
             )}
             <button type="button" onClick={closeLead} className="btn-touch w-full rounded-2xl border border-navy/15 font-bold text-navy">
               Fechar

@@ -66,7 +66,7 @@ export function ExpressLeadForm({
             </a>
           </>
         ) : (
-          <p className="text-sm text-navy/75">Recebemos seu pedido. A equipe retorna assim que o canal de atendimento estiver disponível.</p>
+          <p className="text-sm text-navy/75">Recebemos seu pedido. A equipe vai falar com você pelo WhatsApp informado.</p>
         )}
       </div>
     )

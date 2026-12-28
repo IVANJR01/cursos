@@ -3,9 +3,9 @@ import { SectionTitle } from './ui'
 
 const steps = [
   { n: '01', icon: GraduationCap, t: 'Escolha a etapa', d: 'Informe se o interesse é Ensino Fundamental ou Ensino Médio e envie seus dados.' },
-  { n: '02', icon: Wallet, t: 'Pagamento e conferência', d: 'Quando houver preço e meio ativo, você paga e envia o comprovante. A equipe confere antes de seguir.' },
+  { n: '02', icon: Wallet, t: 'Pagamento e conferência', d: 'Você paga pelo meio combinado e envia o comprovante. A equipe confere antes de seguir.' },
   { n: '03', icon: FileUp, t: 'Envio de documentos', d: 'Depois da conferência, os documentos pedidos são enviados na Área do Aluno.' },
-  { n: '04', icon: ClipboardCheck, t: 'Prova e certificado', d: 'A prova é liberada conforme as regras cadastradas. O certificado, quando houver, segue o acompanhamento da instituição.' },
+  { n: '04', icon: ClipboardCheck, t: 'Prova e certificado', d: 'A prova segue as regras da instituição responsável. O certificado depende da aprovação e é emitido por ela.' },
 ]
 
 export function HowItWorks() {

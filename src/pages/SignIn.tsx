@@ -37,7 +37,7 @@ export function SignIn() {
           }
           const result = await signUp(email, password, fullName)
           if (result.error) setError(result.error)
-          else if (result.needsConfirmation) setInfo('Conta criada. Confirme o e-mail e depois entre. Se a confirmação estiver desligada, você já pode entrar.')
+          else if (result.needsConfirmation) setInfo('Conta criada. Abra o link que enviamos para o seu e-mail e depois entre. Confira também o spam.')
           else goNext()
         }}
       >

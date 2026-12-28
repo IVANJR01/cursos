@@ -2,8 +2,8 @@ import { SectionTitle } from './ui'
 
 const items = [
   { q: 'O pagamento libera a matrícula na hora?', a: 'Não. Pix e link externo ficam pendentes até a conferência da equipe. Voltar de um link de pagamento não aprova a matrícula.' },
-  { q: 'E se o preço ainda não estiver publicado?', a: 'O checkout fica oculto. Você pede atendimento, a equipe explica as condições e nenhum valor zerado é mostrado.' },
-  { q: 'O certificado sai em prazo fixo?', a: 'Este site não promete prazo automático. Quando a instituição estiver cadastrada, o acompanhamento segue as regras publicadas.' },
+  { q: 'Como fico sabendo o valor?', a: 'Quando o curso não mostra o preço no site, peça atendimento. A equipe informa o valor e as condições antes de qualquer pagamento.' },
+  { q: 'O certificado sai em prazo fixo?', a: 'Não. O prazo depende da conclusão das etapas exigidas e da instituição que emite o documento. Desconfie de quem promete certificado sem avaliação.' },
   { q: 'Posso começar pelo celular?', a: 'Sim. O cadastro, a matrícula e o envio de comprovante foram pensados para telas pequenas, com botões grandes e campos legíveis.' },
 ]
 

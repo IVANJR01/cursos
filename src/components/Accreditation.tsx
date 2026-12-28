@@ -26,7 +26,7 @@ export function Accreditation() {
   const consultUrl = safeHttpUrl(settings.authorization_consult_url)
   const certificateUrl = safeHttpUrl(settings.certificate_consult_url)
   const intro = settings.transparency_intro.trim()
-    || 'Dados da instituição certificadora autorizada cadastrados no painel. Não inventamos selos, números ou autorizações.'
+    || 'Confira quem é a instituição responsável pela avaliação e pela certificação.'
 
   return (
     <section
@@ -112,7 +112,7 @@ export function Accreditation() {
                 </div>
               </div>
               <p className="mt-6 rounded-2xl bg-white/5 px-4 py-3 text-sm text-white/70">
-                Confira sempre a autorização nos canais oficiais antes de decidir. Este bloco só mostra o que foi cadastrado no painel.
+                Confira sempre a autorização nos canais oficiais antes de decidir.
               </p>
             </aside>
           </div>

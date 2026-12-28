@@ -13,7 +13,9 @@ export function FinalCTA() {
       <div className="mx-auto max-w-3xl text-center">
         <h2 className="font-extrabold text-white">Pronto para o próximo passo?</h2>
         <p className="mx-auto mt-4 max-w-xl text-base text-white/85">
-          Se o preço e o meio de pagamento estiverem ativos, a matrícula segue no checkout. Caso contrário, o atendimento registra seu contato primeiro.
+          {openCourse
+            ? 'Faça sua matrícula pelo site ou tire suas dúvidas com a equipe antes de decidir.'
+            : 'Deixe seu contato. A equipe explica os requisitos, os valores e os próximos passos.'}
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           {openCourse ? (

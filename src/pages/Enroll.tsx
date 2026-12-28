@@ -441,7 +441,7 @@ export function Enroll() {
 
             {!loading && locked && (
               <div className="mt-6 rounded-2xl bg-white p-5 shadow-card">
-                <p className="text-navy/80">O checkout direto está oculto porque o preço ou o meio de pagamento ainda não foi configurado. Deixe seus dados para o atendimento.</p>
+                <p className="text-navy/80">A matrícula deste curso começa pelo atendimento. Deixe seus dados e a equipe explica os requisitos, os valores e as formas de pagamento.</p>
                 <div className="mt-4">
                   <ExpressLeadForm defaultStage={stage} courseSlug={slug} source="checkout-bloqueado" />
                 </div>
