@@ -5,6 +5,7 @@ import { RequireStaff, RequireStudent } from './auth/guards'
 import { CourseDetail } from './pages/CourseDetail'
 import { Courses } from './pages/Courses'
 import { Enroll } from './pages/Enroll'
+import { Journey } from './pages/Journey'
 import { Landing } from './pages/Landing'
 import { Privacy, Terms } from './pages/Legal'
 import { NotFound } from './pages/NotFound'
@@ -28,6 +29,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/comecar" element={<Journey />} />
       <Route path="/cursos" element={<Courses />} />
       <Route path="/cursos/:slug" element={<CourseDetail />} />
       <Route path="/matricula/:slug" element={<Enroll />} />

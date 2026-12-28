@@ -106,3 +106,8 @@ export function trackLead(source: string) {
   if (consent.analytics) window.gtag?.('event', 'generate_lead', { method: 'whatsapp', source })
   if (consent.marketing) window.fbq?.('track', 'Contact', { source })
 }
+
+/** Mostra em qual pergunta as pessoas param. Só mede com o consentimento de cookies. */
+export function trackJourneyStep(step: string) {
+  if (getConsent()?.analytics) window.gtag?.('event', 'percurso_etapa', { etapa: step })
+}

@@ -1,13 +1,10 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { usePresell } from '../catalog/PresellContext'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
 import { ctaClass } from './ui'
 
 export function FinalCTA() {
-  const { courses } = usePresell()
   const { openLead } = useExpressLead()
-  const openCourse = courses.find((course) => course.checkoutAvailable)
 
   return (
     <section className="bg-white px-4 py-16 sm:py-24">
@@ -23,15 +20,9 @@ export function FinalCTA() {
             Não deixe que uma etapa inacabada impeça você de buscar seus objetivos.
           </p>
           <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-            {openCourse ? (
-              <Link to={`/matricula/${openCourse.slug}`} className={ctaClass('primary', 'lg')}>
-                Ir para a matrícula <ArrowRight className="h-5 w-5" />
-              </Link>
-            ) : (
-              <button type="button" onClick={() => openLead({ source: 'cta-final' })} className={ctaClass('primary', 'lg')}>
-                Quero começar <ArrowRight className="h-5 w-5" />
-              </button>
-            )}
+            <Link to="/comecar" className={ctaClass('primary', 'lg')}>
+              Quero começar <ArrowRight className="h-5 w-5" />
+            </Link>
             <button type="button" onClick={() => openLead({ source: 'cta-final-duvida' })} className={ctaClass('secondary', 'lg')}>
               Tirar uma dúvida
             </button>

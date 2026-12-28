@@ -7,6 +7,7 @@ import { PaymentMethodsSkeleton } from '../components/Skeleton'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
 import { checkoutDisplayOpen, checkoutUnlocked, formatOfferPrice } from '../lib/checkout'
 import { checkoutHelpWhatsAppMessage, checkoutWhatsAppPayMessage, enrollmentFollowUpWhatsAppMessage, shortEnrollmentId, stageFromSlug } from '../lib/conversion'
+import { loadAnswers } from '../lib/journey'
 import { storedLeadId } from '../lib/leads'
 import { parseCheckoutMethods, type CheckoutPaymentMethod } from '../lib/paymentMethods'
 import { safeCheckoutUrl } from '../lib/safeContent'
@@ -150,7 +151,7 @@ export function Enroll() {
   const [proofSent, setProofSent] = useState(false)
   const [copied, setCopied] = useState('')
   const [authMode, setAuthMode] = useState<'criar' | 'entrar'>('criar')
-  const [fullName, setFullName] = useState('')
+  const [fullName, setFullName] = useState(() => loadAnswers().nome ?? '')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [needsConfirmation, setNeedsConfirmation] = useState(false)

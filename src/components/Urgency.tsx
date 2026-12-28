@@ -1,4 +1,5 @@
-import { Clock } from 'lucide-react'
+import { ArrowRight, Clock } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 export function Urgency() {
   return (
@@ -15,6 +16,9 @@ export function Urgency() {
             Não deixe seus planos para depois. Converse com nossa equipe e descubra as possibilidades disponíveis para sua situação.
           </p>
         </div>
+        <Link to="/comecar" className="btn-dark w-full shrink-0 sm:w-auto">
+          Ver meu caminho <ArrowRight className="h-5 w-5 text-sun" />
+        </Link>
       </div>
     </section>
   )
