@@ -1,32 +1,10 @@
-import { useEffect, useState } from 'react'
 import { Quote } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { useTestimonials } from '../lib/useTestimonials'
 import { SectionTitle } from './ui'
 
-type Item = { nome: string; etapa: string; texto: string }
-
 export function Testimonials() {
-  const [items, setItems] = useState<Item[]>([])
-  const [loaded, setLoaded] = useState(false)
-
-  useEffect(() => {
-    if (!supabase) {
-      setLoaded(true)
-      return
-    }
-    void supabase
-      .from('testimonials')
-      .select('author_name, stage_label, body')
-      .eq('is_published', true)
-      .eq('consent_granted', true)
-      .then(({ data, error }) => {
-        if (error) setItems([])
-        else setItems((data ?? []).map((row) => ({ nome: row.author_name, etapa: row.stage_label, texto: row.body })))
-        setLoaded(true)
-      })
-  }, [])
-
-  if (!loaded || items.length === 0) return null
+  const items = useTestimonials()
+  if (items.length === 0) return null
 
   return (
     <section id="depoimentos" className="relative overflow-hidden bg-mist py-14 sm:py-28">

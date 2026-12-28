@@ -57,6 +57,7 @@ export function Landing() {
       <main>
         <Hero />
         <TrustBar />
+        <Testimonials />
         <Offer />
         <ForYou />
         <Benefits />
@@ -64,7 +65,6 @@ export function Landing() {
         <HowItWorks />
         <Urgency />
         <Accreditation />
-        <Testimonials />
         <Suspense fallback={<section id="contato" className="min-h-[820px] bg-navy lg:min-h-[640px]" aria-busy="true" />}>
           <ContactForm onOpenPrivacy={() => setPrivacy(true)} />
         </Suspense>

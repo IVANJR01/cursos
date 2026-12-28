@@ -1,6 +1,5 @@
 import { ArrowRight, BookOpen, GraduationCap, MessageCircle, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { usePresell } from '../catalog/PresellContext'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
 import { PhoneChat } from './PhoneChat'
@@ -42,14 +41,11 @@ function HeroVisual({ institutionReady }: { institutionReady: boolean }) {
 
 export function Hero() {
   const { settings, institutionReady } = useSiteSettings()
-  const { courses } = usePresell()
   const { openLead } = useExpressLead()
   const copy = settings.presell_copy ?? {}
   const headline = copy.headline || copy.hero_title
   const subheadline = copy.subheadline || copy.hero_subtitle
     || 'Ensino Fundamental e Ensino Médio. Descubra as possibilidades para concluir sua trajetória escolar e conquistar novas oportunidades.'
-  const primary = courses.find((course) => course.stage === 'medio' && course.checkoutAvailable)
-    ?? courses.find((course) => course.checkoutAvailable)
 
   return (
     <section id="topo" className="relative overflow-hidden bg-navy pb-20 pt-28 sm:pt-32 lg:pb-28 lg:pt-36">
@@ -104,19 +100,16 @@ export function Hero() {
           </div>
 
           <div id="hero-cta" className="mt-8 flex flex-col gap-3 sm:flex-row">
-            {primary ? (
-              <Link to={`/matricula/${primary.slug}`} className={ctaClass('primary', 'lg')}>
-                Quero concluir meus estudos <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />
-              </Link>
-            ) : (
-              <button type="button" onClick={() => openLead({ source: 'hero-principal' })} className={ctaClass('primary', 'lg')}>
-                Quero concluir meus estudos <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />
-              </button>
-            )}
+            <Link to="/comecar" className={ctaClass('primary', 'lg')}>
+              Quero concluir meus estudos <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />
+            </Link>
             <button type="button" onClick={() => openLead({ source: 'hero-whatsapp' })} className={ctaClass('secondary', 'lg')}>
               Falar com um consultor <WhatsAppIcon className="h-5 w-5" />
             </button>
           </div>
+          <p className="mt-3 text-center text-sm font-medium text-white/75 sm:text-left">
+            4 perguntas rápidas para saber o seu caminho. Sem compromisso.
+          </p>
         </div>
 
         <HeroVisual institutionReady={institutionReady} />

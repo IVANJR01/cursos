@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Cookie, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { usePresell } from '../catalog/PresellContext'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
-import { formatOfferPrice } from '../lib/checkout'
 import { getConsent, loadTrackers, setConsent, trackLead } from '../lib/tracking'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
 import { WhatsAppIcon } from './ui'
@@ -27,11 +25,7 @@ export function FloatingWhatsApp() {
 }
 
 export function MobileStickyBar({ afterHero }: { afterHero: boolean }) {
-  const { courses } = usePresell()
   const { openLead } = useExpressLead()
-  const priced = courses.find((course) => course.checkoutAvailable)
-  const price = priced ? formatOfferPrice(priced.priceCents) : null
-  const enroll = 'flex flex-1 flex-col items-center justify-center rounded-2xl border border-sun/40 px-2 py-2 text-center leading-tight text-sun'
 
   return (
     <div
@@ -41,23 +35,16 @@ export function MobileStickyBar({ afterHero }: { afterHero: boolean }) {
       style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
     >
       <div className="flex gap-2">
-        {priced ? (
-          <Link to={`/matricula/${priced.slug}`} className={enroll}>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">{price ?? priced.title}</span>
-            <span className="text-sm font-extrabold">Matricule-se</span>
-          </Link>
-        ) : (
-          <a href="/#etapas" className={enroll}>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Etapas</span>
-            <span className="text-sm font-extrabold">Ver cursos</span>
-          </a>
-        )}
+        <Link to="/comecar" className="flex min-h-[56px] flex-1 items-center justify-center rounded-2xl bg-sun px-3 text-center text-[15px] font-extrabold uppercase tracking-wide text-navy">
+          Ver meu caminho
+        </Link>
         <button
           type="button"
           onClick={() => openLead({ source: 'barra-mobile' })}
-          className="flex flex-[1.6] items-center justify-center gap-2 rounded-2xl bg-whatsapp px-3 py-3.5 text-[15px] font-extrabold uppercase tracking-wide text-navy shadow-[0_8px_24px_-6px_rgba(37,211,102,0.7)]"
+          aria-label="Falar com um consultor"
+          className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-whatsapp text-navy"
         >
-          <WhatsAppIcon className="h-5 w-5" /> Falar agora
+          <WhatsAppIcon className="h-6 w-6" />
         </button>
       </div>
     </div>
