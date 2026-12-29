@@ -15,7 +15,7 @@ import { supabase } from '../lib/supabase'
 import { captureUtms } from '../lib/utm'
 import { getWhatsAppLink } from '../lib/whatsapp'
 import { Logo } from '../components/Header'
-import { StripePayment } from '../components/StripePayment'
+import { MaterialNotice, StripePayment } from '../components/StripePayment'
 import { CookieBanner } from '../components/Overlays'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
 
@@ -158,9 +158,11 @@ export function Enroll() {
   const [password, setPassword] = useState('')
   const [needsConfirmation, setNeedsConfirmation] = useState(false)
   const [summaryOpen, setSummaryOpen] = useState(false)
+  const [payWay, setPayWay] = useState<'avista' | 'parcelado'>('avista')
 
   const priceLabel = formatOfferPrice(priceCents)
   const byStripe = methods.some((method) => method.method_type === 'stripe_checkout')
+  const installments = byStripe ? methods.find((method) => method.method_type === 'mercadopago_api') : undefined
   const step = proofSent || openedExternal || (byStripe && enrollmentId && (alreadyPaid || params.get('retorno') === 'sucesso')) ? 3 : enrollmentId ? 2 : 1
   const locked = !checkoutOpen
   // No pagamento pela Stripe o cartão já mostra curso e valor: o resumo ao lado seria repetido.
@@ -563,18 +565,47 @@ export function Enroll() {
 
             {!loading && checkoutOpen && enrollmentId && !alreadyPaid && priceLabel && methods.length > 0 && !proofSent && !(byStripe && awaitingExternal) && (
               <div className="mt-6 space-y-4">
+                {installments && (
+                  <div role="group" aria-label="Como você quer pagar" className="grid grid-cols-2 gap-3">
+                    {([
+                      ['avista', 'À vista', 'Pix ou cartão em 1x'],
+                      ['parcelado', `Em até ${installments.max_installments ?? 12}x`, 'Parcelado no cartão'],
+                    ] as const).map(([way, label, detail]) => (
+                      <button key={way} type="button" aria-pressed={payWay === way} onClick={() => { setPayWay(way); setError('') }} className={`rounded-2xl border-2 bg-white px-3 py-3 text-left ${payWay === way ? 'border-electric shadow-card' : 'border-navy/10'}`}>
+                        <span className={`flex items-center justify-between gap-2 text-lg font-extrabold ${payWay === way ? 'text-electric' : 'text-navy'}`}>
+                          {label}
+                          <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${payWay === way ? 'border-electric bg-electric text-white' : 'border-navy/25'}`} aria-hidden>
+                            {payWay === way && <Check className="h-3 w-3" />}
+                          </span>
+                        </span>
+                        <span className="block text-xs text-navy/70 sm:text-sm">{detail}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {methods.map((method) => {
                   if (method.method_type === 'stripe_checkout') {
-                    return <StripePayment key="stripe" enrollmentId={enrollmentId} title={courseTitle} price={priceLabel} />
+                    return (
+                      // Continua montado ao trocar de opção, para o aluno não perder o que já digitou.
+                      <div key="stripe" className={installments && payWay === 'parcelado' ? 'hidden' : ''}>
+                        <StripePayment enrollmentId={enrollmentId} title={courseTitle} price={priceLabel} />
+                      </div>
+                    )
                   }
                   if (byStripe && method.method_type === 'mercadopago_api') {
+                    if (payWay !== 'parcelado') return null
                     const free = Number(method.public_config.interest_free ?? 0)
                     return (
-                      <div key="parcelar" className="rounded-2xl bg-white p-4 text-center shadow-card">
-                        <button type="button" disabled={busy} onClick={() => void payMercadoPago()} className="btn-touch w-full rounded-2xl border-2 border-electric px-4 font-bold text-electric disabled:opacity-60">
-                          {busy ? 'Aguarde…' : `Parcelar em até ${method.max_installments ?? 12}x no cartão`}
+                      <div key="parcelar" className="rounded-2xl bg-white p-4 shadow-card sm:p-6">
+                        <p className="text-sm text-navy/70">{courseTitle}</p>
+                        <p className="text-3xl font-extrabold text-navy">{priceLabel}</p>
+                        <p className="mt-1 font-bold text-navy">em até {method.max_installments ?? 12}x no cartão de crédito</p>
+                        <p className="mt-1 text-sm text-navy/70">{free > 1 ? `Até ${free}x sem juros. Acima disso, com juros.` : 'Parcelas com juros. Você vê o valor de cada uma antes de confirmar.'}</p>
+                        <button type="button" disabled={busy} onClick={() => void payMercadoPago()} className="btn-primary mt-4 w-full disabled:opacity-60">
+                          {busy ? 'Aguarde…' : 'Escolher as parcelas'}
                         </button>
-                        <p className="mt-2 text-xs text-navy/70">{free > 1 ? `Até ${free}x sem juros. Acima disso, com juros. Você paga na página do Mercado Pago.` : 'Você paga na página do Mercado Pago e vê o valor de cada parcela antes de confirmar.'}</p>
+                        <MaterialNotice />
+                        <p className="mt-1 text-center text-xs text-navy/70">Você paga na página do Mercado Pago. A confirmação é automática.</p>
                       </div>
                     )
                   }

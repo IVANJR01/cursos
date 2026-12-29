@@ -43,6 +43,11 @@ async function openPayment(enrollmentId: string, onSite: boolean) {
   return error ? null : data as { client_secret?: string; publishable_key?: string; checkout_url?: string }
 }
 
+/** Tirar quando a apostila e os simulados estiverem na área do aluno. */
+export function MaterialNotice() {
+  return <p className="mt-3 text-center text-xs text-navy/70">Material em preparação: avisamos você quando for liberado.</p>
+}
+
 /** Formulário da Stripe dentro do site. Se ele não abrir, o botão leva para a página da Stripe. */
 export function StripePayment({ enrollmentId, title, price }: { enrollmentId: string; title: string; price: string }) {
   const box = useRef<HTMLDivElement>(null)
@@ -126,8 +131,7 @@ export function StripePayment({ enrollmentId, title, price }: { enrollmentId: st
       <button type="button" disabled={busy || state === 'loading'} onClick={() => void pay()} className="btn-primary mt-4 w-full disabled:opacity-60">
         {busy ? 'Aguarde…' : state === 'page' ? 'Pagar agora' : `Pagar ${price}`}
       </button>
-      {/* Tirar esta linha quando a apostila e os simulados estiverem na área do aluno. */}
-      <p className="mt-3 text-center text-xs text-navy/70">Material em preparação: avisamos você quando for liberado.</p>
+      <MaterialNotice />
       <p className="mt-1 text-center text-xs text-navy/70">Pagamento processado pela Stripe. A confirmação é automática.</p>
     </div>
   )
