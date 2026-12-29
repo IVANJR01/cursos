@@ -145,6 +145,7 @@ export function Enroll() {
   const [methods, setMethods] = useState<CheckoutPaymentMethod[]>([])
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [enrollmentId, setEnrollmentId] = useState('')
+  const [alreadyPaid, setAlreadyPaid] = useState(false)
   const [accepted, setAccepted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -160,7 +161,7 @@ export function Enroll() {
 
   const priceLabel = formatOfferPrice(priceCents)
   const byStripe = methods.some((method) => method.method_type === 'stripe_checkout')
-  const step = proofSent || openedExternal || (byStripe && enrollmentId && params.get('retorno') === 'sucesso') ? 3 : enrollmentId ? 2 : 1
+  const step = proofSent || openedExternal || (byStripe && enrollmentId && (alreadyPaid || params.get('retorno') === 'sucesso')) ? 3 : enrollmentId ? 2 : 1
   const locked = !checkoutOpen
 
   const lockCheckout = () => {
@@ -216,6 +217,7 @@ export function Enroll() {
   useEffect(() => {
     if (!supabase || !session || !courseId || !checkoutOpen || enrollmentId) return
     void supabase.from('enrollments').select('id, status').eq('course_id', courseId).maybeSingle().then(({ data }) => {
+      setAlreadyPaid(data?.status === 'ativa' || data?.status === 'concluida')
       if (data?.id) setEnrollmentId(data.id)
     })
   }, [session, courseId, checkoutOpen, enrollmentId])
@@ -564,7 +566,15 @@ export function Enroll() {
               </div>
             )}
 
-            {!loading && checkoutOpen && enrollmentId && priceLabel && methods.length > 0 && !proofSent && !(byStripe && awaitingExternal) && (
+            {!loading && checkoutOpen && session && enrollmentId && alreadyPaid && (
+              <div className="mt-6 rounded-2xl bg-white p-5 shadow-card">
+                <p className="font-bold text-navy">Sua matrícula já está paga e liberada.</p>
+                <p className="mt-1 text-sm text-navy/75">Não é preciso pagar de novo.</p>
+                <Link to="/aluno" className="btn-dark mt-4">Ir para Minha Área do Aluno</Link>
+              </div>
+            )}
+
+            {!loading && checkoutOpen && enrollmentId && !alreadyPaid && priceLabel && methods.length > 0 && !proofSent && !(byStripe && awaitingExternal) && (
               <div className="mt-6 space-y-4">
                 {byStripe && courseSummary && <p className="rounded-2xl bg-white p-4 text-sm text-navy/80 shadow-card">{courseSummary}</p>}
                 {methods.map((method) => {
@@ -634,7 +644,7 @@ export function Enroll() {
               </div>
             )}
 
-            {(proofSent || awaitingExternal) && enrollmentId && (
+            {(proofSent || awaitingExternal) && enrollmentId && !alreadyPaid && (
               <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 shadow-card">
                 <h2 className="text-xl font-extrabold text-navy">Próximos passos</h2>
                 <p className="text-sm text-navy/75">
