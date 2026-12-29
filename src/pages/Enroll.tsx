@@ -132,7 +132,7 @@ function CheckoutSteps({ step }: { step: number }) {
 export function Enroll() {
   const { slug = '' } = useParams()
   const [params] = useSearchParams()
-  const { ready, session, profile, signIn, signUp } = useAuth()
+  const { ready, session, profile, signIn, signUp, signOut } = useAuth()
   const { settings } = useSiteSettings()
   const { openLead } = useExpressLead()
   const [cookies, setCookies] = useState(false)
@@ -534,7 +534,10 @@ export function Enroll() {
             )}
 
             {!loading && checkoutOpen && session && profile && profile.role !== 'aluno' && (
-              <p className="mt-6 rounded-2xl bg-white p-4 text-sm text-navy/80 shadow-card">A matrícula é feita com uma conta de aluno.</p>
+              <div className="mt-6 rounded-2xl bg-white p-5 shadow-card">
+                <p className="text-sm text-navy/80">Você está conectado com uma conta da equipe ({profile.email}). A matrícula é feita com uma conta de aluno, com outro e-mail.</p>
+                <button type="button" className="btn-dark mt-4" onClick={() => void signOut()}>Sair e usar conta de aluno</button>
+              </div>
             )}
 
             {!loading && checkoutOpen && enrollmentId && priceLabel && methods.length > 0 && !proofSent && (

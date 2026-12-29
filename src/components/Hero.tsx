@@ -21,7 +21,7 @@ function HeroVisual({ institutionReady }: { institutionReady: boolean }) {
         <div className="absolute left-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]" aria-hidden />
         <PhoneChat />
       </div>
-      <div className={`${badge} -left-2 top-[40%] lg:-left-8`}>
+      <div className={`${badge} -top-8 -left-1 lg:-left-4`}>
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-whatsapp/15 text-whatsapp"><MessageCircle className="h-5 w-5" /></span>
         <div>
           <p className="text-[11px] font-medium text-navy/55">Atendimento</p>

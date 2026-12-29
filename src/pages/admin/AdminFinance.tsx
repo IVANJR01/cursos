@@ -85,11 +85,11 @@ export function AdminFinance() {
   }
 
   return (
-    <AdminShell title="Financeiro">
+    <AdminShell title="Recebimentos">
       {profile?.role === 'admin' && (
         <p className="mb-4 text-sm text-navy/70">
           Cadastro das formas de pagamento:{' '}
-          <Link to="/admin/pagamentos" className="font-bold text-electric">abrir Pagamentos</Link>
+          <Link to="/admin/pagamentos" className="font-bold text-electric">abrir Formas de pagamento</Link>
         </p>
       )}
       <div className="mb-4 flex flex-wrap gap-2">

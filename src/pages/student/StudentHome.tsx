@@ -14,6 +14,8 @@ type Row = {
   docs_approved: boolean
 }
 
+const shortcut = 'btn-touch inline-flex items-center rounded-xl border border-navy/15 px-4 text-sm font-bold text-navy hover:border-electric hover:text-electric'
+
 function nextStep(row: Row) {
   if (row.display_status === 'awaiting_payment') return { text: 'Concluir o pagamento', to: `/matricula/${row.course_slug}` }
   if (row.display_status === 'docs_pending') return { text: 'Enviar documentos', to: '/aluno/documentos' }
@@ -68,7 +70,11 @@ export function StudentHome() {
               {row.docs_approved ? 'Documentos aprovados' : row.docs_missing ? 'Pendência: enviar documentos obrigatórios' : 'Documentos em análise ou recusados'}
             </p>
             {row.display_status !== 'awaiting_payment' && row.display_status !== 'cancelled' && (
-              <Link to={`/aluno/cursos/${row.enrollment_id}`} className="mt-3 inline-block font-bold text-electric">Abrir aulas</Link>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link to={`/aluno/cursos/${row.enrollment_id}`} className={shortcut}>Aulas</Link>
+                <Link to="/aluno/prova" className={shortcut}>Prova</Link>
+                <Link to="/aluno/certificado" className={shortcut}>Certificado</Link>
+              </div>
             )}
           </li>
         ))}

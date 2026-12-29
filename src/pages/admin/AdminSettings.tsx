@@ -163,7 +163,7 @@ export function AdminSettings() {
       {missing.length > 0 && <p className="mb-4 rounded-2xl bg-sun/30 p-3 text-sm text-navy">Campos obrigatórios em branco: {missing.join(', ')}.</p>}
       <p className="mb-4 text-sm text-navy/70">
         Formas de pagamento do checkout:{' '}
-        <Link to="/admin/pagamentos" className="font-bold text-electric">abrir Pagamentos</Link>
+        <Link to="/admin/pagamentos" className="font-bold text-electric">abrir Formas de pagamento</Link>
         . Pix e Mercado Pago desta tela continuam como reserva enquanto a lista nova estiver vazia.
       </p>
 

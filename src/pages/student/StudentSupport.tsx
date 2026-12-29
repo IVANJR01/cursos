@@ -18,7 +18,7 @@ export function StudentSupport() {
   }, [])
 
   return (
-    <StudentShell title="Suporte">
+    <StudentShell title="Ajuda">
       {link ? (
         <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-2xl bg-whatsapp px-5 py-3 font-bold text-white">Falar no WhatsApp</a>
       ) : (

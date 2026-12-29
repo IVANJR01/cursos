@@ -33,7 +33,8 @@ export default function App() {
       <Route path="/cursos" element={<Courses />} />
       <Route path="/cursos/:slug" element={<CourseDetail />} />
       <Route path="/matricula/:slug" element={<Enroll />} />
-      <Route path="/entrar" element={<SignIn />} />
+      <Route path="/entrar" element={<SignIn key="aluno" area="aluno" />} />
+      <Route path="/equipe" element={<SignIn key="equipe" area="equipe" />} />
       <Route path="/recuperar-senha" element={<ResetPassword />} />
       <Route path="/termos" element={<Terms />} />
       <Route path="/privacidade" element={<Privacy />} />
