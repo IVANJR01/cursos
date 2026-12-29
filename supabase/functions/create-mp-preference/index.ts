@@ -22,7 +22,9 @@ Deno.serve(async (req) => {
       fetch('https://api.mercadopago.com/users/me', { headers }),
       fetch('https://api.mercadopago.com/v1/payment_methods/installments?amount=550&payment_method_id=visa', { headers }),
     ])
-    await account.body?.cancel()
+    // A situação da conta vai só para o registro do servidor. A resposta pública não diz nada sobre ela.
+    const info = await account.json().catch(() => null)
+    console.log('Situação da conta', JSON.stringify({ http: account.status, site: info?.site_id, type: info?.user_type, tags: info?.tags, status: info?.status }))
     return json({
       ready: account.ok,
       key,
