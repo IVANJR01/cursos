@@ -429,7 +429,7 @@ export function Enroll() {
 
   const terms = (
     <>
-      <p className="text-sm text-navy/75">{byStripe ? 'Este curso prepara para o Encceja e não inclui certificado. A prova é do Inep, e a inscrição é feita por você no site oficial.' : 'O certificado é emitido pela instituição de ensino, depois da sua aprovação.'}</p>
+      {!byStripe && <p className="text-sm text-navy/75">O certificado é emitido pela instituição de ensino, depois da sua aprovação.</p>}
       <label className="flex items-start gap-2 text-sm text-navy/80">
         <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
         <span>
@@ -437,6 +437,8 @@ export function Enroll() {
           <a href="/termos" target="_blank" rel="noopener noreferrer" className="font-semibold text-electric">Termos</a>
           {' '}e a{' '}
           <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="font-semibold text-electric">Privacidade</a>.
+          {/* Tem de aparecer antes de pagar: quem compra precisa saber que não é um certificado. */}
+          {byStripe && <strong> Preparatório para o Encceja, não inclui certificado.</strong>}
         </span>
       </label>
     </>
