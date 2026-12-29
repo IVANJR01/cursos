@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /aluno
 
-Sitemap: https://termine-seus-estudos.vercel.app/sitemap.xml
+Sitemap: https://3mcursos-eja.vercel.app/sitemap.xml

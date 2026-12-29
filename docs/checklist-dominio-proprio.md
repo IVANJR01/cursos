@@ -1,6 +1,6 @@
 # Checklist — domínio próprio
 
-Hoje o site público de referência é `https://termine-seus-estudos.vercel.app/`. Faça esta troca só depois do domínio comprado e da sua revisão. Não use o projeto Supabase antigo `tolcsfxneewrxjoyweap`.
+Hoje o site público de referência é `https://3mcursos-eja.vercel.app/`. Faça esta troca só depois do domínio comprado e da sua revisão. Não use o projeto Supabase antigo `tolcsfxneewrxjoyweap`.
 
 1. Na Vercel, abra o projeto e adicione o domínio próprio. Copie os registros DNS pedidos.
 2. No provedor do domínio, crie esses registros e espere o SSL ficar ativo.

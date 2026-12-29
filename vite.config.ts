@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const fallbackSite = 'https://termine-seus-estudos.vercel.app'
+const fallbackSite = 'https://3mcursos-eja.vercel.app'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')

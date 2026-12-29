@@ -43,7 +43,7 @@ No projeto novo:
 supabase secrets set \
   MP_ACCESS_TOKEN=SEU_ACCESS_TOKEN \
   MP_WEBHOOK_SECRET=SEU_SEGREDO_DO_WEBHOOK \
-  SITE_URL=https://termine-seus-estudos.vercel.app
+  SITE_URL=https://3mcursos-eja.vercel.app
 
 supabase functions deploy create-mp-preference
 supabase functions deploy mp-webhook

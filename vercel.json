@@ -1,4 +1,12 @@
 {
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "termine-seus-estudos.vercel.app" }],
+      "destination": "https://3mcursos-eja.vercel.app/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [{ "source": "/((?!assets/|favicon.png|apple-touch-icon.png|og-image.png|robots.txt|sitemap.xml).*)", "destination": "/index.html" }],
   "headers": [
     {
