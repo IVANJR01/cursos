@@ -56,6 +56,7 @@ before(async () => {
   const files = readdirSync(migrations).filter((file) => file.endsWith('.sql')).sort()
   for (const file of files) await db.exec(readFileSync(new URL(file, migrations), 'utf8'))
   // Executar de novo não pode falhar.
+  await db.exec(readFileSync(new URL('20261229190000_aviso_lead.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261229130000_stripe_encceja.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261229170000_parcelar_mercado_pago.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261229180000_parcelas_sem_juros.sql', migrations), 'utf8'))
@@ -282,4 +283,44 @@ test('Stripe sells only the exam prep course and confirms it from the server', a
 
   await db.query(`insert into storage.objects (bucket_id, name) values ('certificates', $1)`, [`${student}/${enrollment}/a.pdf`])
   await assert.rejects(as('authenticated', admin, 'select public.admin_attach_certificate($1, $2, true)', [enrollment, `${student}/${enrollment}/a.pdf`]), /não emite certificado/)
+})
+
+const registerLead = async (phone, stage = 'Ensino Médio') =>
+  (await as('anon', null, `select public.register_lead('Maria Silva', $1, $2, '', 'formulario', '/', 'ok', '', '', '', '', '', '', '') id`, [phone, stage])).id
+
+test('a new lead is saved even when the alert cannot be sent', async () => {
+  // Aqui o pg_net ainda não existe: a chamada falha e o contato fica.
+  const id = await registerLead('88999990001')
+  assert.equal((await one('select count(*)::int n from public.leads where id = $1', [id])).n, 1)
+})
+
+test('a new lead calls the alert with its id only, once', async () => {
+  await db.exec(`
+    create schema net;
+    create table net.calls (url text, body jsonb);
+    create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 2000)
+    returns bigint language sql as $$ insert into net.calls values (url, body); select 1::bigint $$;
+  `)
+  const id = await registerLead('88999990002')
+  const { rows } = await db.query('select * from net.calls')
+  assert.equal(rows.length, 1)
+  assert.match(rows[0].url, /\/functions\/v1\/notify-lead$/)
+  assert.deepEqual(rows[0].body, { lead_id: id })
+
+  const claim = (lead) => as('service_role', null, 'select public.claim_lead_alert($1) r', [lead])
+  await assert.rejects(as('anon', null, 'select public.claim_lead_alert($1)', [id]), /permission denied/)
+  await assert.rejects(as('authenticated', admin, 'select public.claim_lead_alert($1)', [id]), /permission denied/)
+  assert.equal((await claim(id)).r.phone, '88999990002')
+  assert.equal((await claim(id)).r, null)
+
+  // Mesmo telefone e etapa em seguida não avisa de novo; outra etapa avisa.
+  assert.equal((await claim(await registerLead('88999990002'))).r, null)
+  assert.ok((await claim(await registerLead('88999990002', 'Ensino Fundamental'))).r)
+
+  const old = await registerLead('88999990003')
+  await db.query(`update public.leads set created_at = now() - interval '2 hours' where id = $1`, [old])
+  assert.equal((await claim(old)).r, null)
+
+  await as('service_role', null, `select public.finish_lead_alert($1, 'enviado')`, [id])
+  assert.equal((await one('select result from private.lead_alerts where lead_id = $1', [id])).result, 'enviado')
 })
