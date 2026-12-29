@@ -26,4 +26,4 @@ O projeto antigo `tolcsfxneewrxjoyweap` não foi alterado. O projeto novo ainda 
 
 ## Imagem de compartilhamento
 
-Arquivo final: `public/og-image.png`, 1200×630. As meta tags apontam para `https://termine-seus-estudos.vercel.app/og-image.png`. Se o domínio mudar, atualize `index.html`, `robots.txt` e `sitemap.xml`.
+Arquivo final: `public/og-image.png`, 1200×630. As meta tags apontam para `https://3mcursos-eja.vercel.app/og-image.png`. Se o domínio mudar, atualize `index.html`, `robots.txt` e `sitemap.xml`.
