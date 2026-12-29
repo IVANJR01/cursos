@@ -58,6 +58,7 @@ before(async () => {
   // Executar de novo não pode falhar.
   await db.exec(readFileSync(new URL('20261229130000_stripe_encceja.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261229170000_parcelar_mercado_pago.sql', migrations), 'utf8'))
+  await db.exec(readFileSync(new URL('20261229180000_parcelas_sem_juros.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261229010000_fotos_provas.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261228220000_certificado_anexo.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261228210000_correcoes_urgentes.sql', migrations), 'utf8'))
