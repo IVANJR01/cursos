@@ -10,7 +10,6 @@ import { HowItWorks } from '../components/HowItWorks'
 import { Offer } from '../components/Offer'
 import { CookieBanner, FloatingWhatsApp, MobileStickyBar, PrivacyModal } from '../components/Overlays'
 import { SocialProof } from '../components/SocialProof'
-import { Stages } from '../components/Stages'
 import { Testimonials } from '../components/Testimonials'
 import { useReveal } from '../components/ui'
 
@@ -56,7 +55,6 @@ export function Landing() {
         <TrustBar />
         <SocialProof />
         <Testimonials />
-        <Stages />
         <HowItWorks />
         <Offer />
         <Accreditation />

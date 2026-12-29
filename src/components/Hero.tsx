@@ -6,8 +6,8 @@ import { PhoneChat } from './PhoneChat'
 import { WhatsAppIcon, ctaClass } from './ui'
 
 const tiles = [
-  { icon: BookOpen, t: 'Ensino Fundamental', d: 'Uma nova oportunidade para continuar sua jornada.' },
-  { icon: GraduationCap, t: 'Ensino Médio', d: 'Prepare-se para novas oportunidades acadêmicas e profissionais.' },
+  { to: '/cursos/ensino-fundamental', icon: BookOpen, t: 'Ensino Fundamental', d: 'Uma nova oportunidade para continuar sua jornada.' },
+  { to: '/cursos/ensino-medio', icon: GraduationCap, t: 'Ensino Médio', d: 'Prepare-se para novas oportunidades acadêmicas e profissionais.' },
 ]
 
 const badge = 'absolute z-10 hidden animate-float items-center gap-3 rounded-2xl border border-white/10 bg-white/95 px-4 py-3 shadow-card sm:flex'
@@ -79,10 +79,10 @@ export function Hero() {
           </p>
 
           <div className="mt-8 hidden gap-3 sm:grid-cols-2 lg:grid">
-            {tiles.map(({ icon: Icon, t, d }) => (
-              <a
+            {tiles.map(({ to, icon: Icon, t, d }) => (
+              <Link
                 key={t}
-                href="#etapas"
+                to={to}
                 className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur transition hover:border-electric/60 hover:bg-white/[0.07]"
               >
                 <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-electric/20 blur-2xl transition group-hover:bg-electric/40" />
@@ -95,7 +95,7 @@ export function Hero() {
                     <p className="mt-1 text-sm leading-snug text-white/65">{d}</p>
                   </div>
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
 
