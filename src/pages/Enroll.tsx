@@ -116,7 +116,7 @@ function CheckoutSteps({ step, last }: { step: number; last: string }) {
       {['Dados', 'Pagamento', last].map((label, i) => {
         const n = i + 1
         return (
-          <li key={label} aria-current={n === step ? 'step' : undefined} className={`flex items-center gap-2 ${i < 2 ? 'flex-1' : ''}`}>
+          <li key={label} aria-current={n === step ? 'step' : undefined} className={`flex items-center gap-2 ${i < 2 ? 'min-w-0 flex-1' : ''}`}>
             <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${n < step ? 'bg-electric text-white' : n === step ? 'bg-navy text-sun' : 'bg-navy/10 text-navy/60'}`}>
               {n < step ? <Check className="h-4 w-4" aria-label="Concluído" /> : n}
             </span>
@@ -450,9 +450,9 @@ export function Enroll() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <section>
+          <section className="min-w-0">
             <h1 className="font-extrabold text-navy">Matrícula</h1>
-            <CheckoutSteps step={step} last={byStripe ? 'Confirmação' : 'Comprovante'} />
+            <CheckoutSteps step={step} last={byStripe ? 'Pronto' : 'Comprovante'} />
 
             {loading && <div className="mt-6"><PaymentMethodsSkeleton /></div>}
 
