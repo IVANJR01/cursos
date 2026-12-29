@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { OBJETIVOS, PREPAROS, RECEIOS, canGoToCheckout, furthestStep, journeySource, journeyWhatsAppMessage, stageFor } from '../src/lib/journey.ts'
+import { OBJETIVOS, PREPAROS, RECEIOS, SITUACOES, canGoToCheckout, furthestStep, journeySource, journeyWhatsAppMessage, stageFor } from '../src/lib/journey.ts'
+import { leadAnswers, leadOpener } from '../supabase/functions/_shared/leadAnswers.ts'
 
 test('only adults reach the checkout, and Fundamental only when the course covers it', () => {
   for (const covers of [true, false]) {
@@ -35,4 +36,19 @@ test('source fits the 40 characters stored in the database', () => {
 test('WhatsApp message carries the answers', () => {
   const text = journeyWhatsAppMessage({ nome: 'Ana ', situacao: 'fundamental', objetivo: 'emprego', receio: 'golpe', preparo: 'preparar' })
   assert.equal(text, 'Olá! Me chamo Ana e quero concluir meus estudos. Minha situação: Parei antes de terminar o Fundamental. Meu objetivo: um emprego melhor. Quero entender: saber se é seguro. Sobre a prova: não me sinto preparado.')
+})
+
+test('the panel reads back every answer with the same words the visitor saw', () => {
+  for (const s of SITUACOES) for (const o of OBJETIVOS) for (const r of RECEIOS) for (const p of PREPAROS) {
+    const source = journeySource({ situacao: s.id, objetivo: o.id, receio: r.id, preparo: p.id })
+    assert.ok(source.length <= 40)
+    assert.deepEqual(leadAnswers(source, stageFor(s.id)).map((x) => x.answer), [s.label, o.label, r.label, p.label])
+  }
+})
+
+test('older contacts and plain forms still give an opener', () => {
+  assert.deepEqual(leadAnswers('percurso:emprego:dinheiro', 'Ensino Fundamental').map((x) => x.id), ['situacao', 'objetivo', 'receio'])
+  assert.deepEqual(leadAnswers('hero-whatsapp', 'Ensino Médio'), [])
+  assert.match(leadOpener('Ana Lima', 'percurso:emprego:dinheiro:preparar:m', 'Ensino Médio'), /^Olá, Ana! .*concluir o Ensino Médio para conseguir um emprego melhor\. .*preço/)
+  assert.match(leadOpener('Ana', 'hero-whatsapp', ''), /concluir seus estudos/)
 })

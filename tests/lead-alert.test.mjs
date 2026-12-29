@@ -17,7 +17,7 @@ test('the e-mail shows the contact and escapes what the visitor typed', () => {
   const mail = leadEmail(lead, config.siteUrl)
   assert.ok(!mail.html.includes('<b>'))
   assert.ok(mail.html.includes('(88) 99999-8888') && mail.html.includes('https://site.test/admin/leads'))
-  assert.ok(mail.text.includes('14:42'))
+  assert.ok(mail.text.includes('14:42') && mail.html.includes('Um emprego melhor'))
   assert.ok(!leadEmail({ ...lead, full_name: 'Ana\nBcc: x' }, '').subject.includes('\n'))
 })
 

@@ -1,6 +1,6 @@
 # Aviso de contato novo por e-mail
 
-Todo contato gravado em `public.leads` (formulário "Atendimento rápido" e percurso `/comecar`) gera um e-mail com nome, WhatsApp, etapa e o botão "Chamar no WhatsApp".
+Todo contato gravado em `public.leads` (formulário "Atendimento rápido" e percurso `/comecar`) gera um e-mail com nome, WhatsApp, etapa, as respostas das perguntas (quando houver) e o botão "Chamar no WhatsApp".
 
 Caminho: gatilho `leads_notify_owner` > `pg_net` > função `notify-lead` > Resend. Se o aviso falhar, o contato continua salvo no painel.
 
@@ -19,3 +19,7 @@ Resultado de cada envio: `select * from private.lead_alerts order by claimed_at 
 Para desligar: `drop trigger leads_notify_owner on public.leads;`
 
 Com domínio próprio verificado no Resend, `LEAD_ALERT_FROM` troca o remetente e o aviso pode ir para qualquer e-mail.
+
+## Respostas das perguntas
+
+As respostas do `/comecar` ficam em `leads.source`, no formato `percurso:objetivo:receio:preparo:situacao`, e são lidas por `supabase/functions/_shared/leadAnswers.ts` (painel e e-mail). Quem deixa o contato antes e responde depois é atualizado pela função `save_lead_answers` (migração `20261229200000`).

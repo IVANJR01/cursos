@@ -11,7 +11,7 @@ import {
   canGoToCheckout, furthestStep, journeySource, journeyWhatsAppMessage, loadAnswers, stageFor, storeAnswers,
   type Answers,
 } from '../lib/journey'
-import { saveLead } from '../lib/leads'
+import { saveLead, saveLeadAnswers } from '../lib/leads'
 import { supabaseConfigured } from '../lib/supabase'
 import { trackJourneyStep, trackLead } from '../lib/tracking'
 import { useTestimonials } from '../lib/useTestimonials'
@@ -19,6 +19,8 @@ import { isValidWhatsApp, maskWhatsApp } from '../lib/validators'
 import { getWhatsAppLink } from '../lib/whatsapp'
 
 const CONSENT_TEXT = 'Autorizo o contato pelo WhatsApp sobre as minhas respostas e concordo com a Política de Privacidade (LGPD).'
+
+const NO_STAGE = 'Não lembra a etapa'
 
 /** Prévia da Vercel sem banco: dá para ver o percurso inteiro sem gravar ninguém. */
 const TEST_BUILD = __VERCEL_PREVIEW__ && !supabaseConfigured
@@ -188,7 +190,9 @@ export function Journey() {
   const go = (n: number) => navigate(`/comecar?p=${n}`)
   const pick = (patch: Partial<Answers>) => {
     const next = update(patch)
-    go(step + 1 === CONTACT_STEP && next.salvo ? RESULT_STEP : step + 1)
+    const finished = step + 1 === CONTACT_STEP && next.salvo
+    if (finished) void saveLeadAnswers(journeySource(next), stageFor(next.situacao) || NO_STAGE)
+    go(finished ? RESULT_STEP : step + 1)
   }
 
   const stage = stageFor(answers.situacao)
@@ -203,7 +207,7 @@ export function Journey() {
       if (!TEST_BUILD) await saveLead({
         fullName: nome,
         phone: answers.telefone ?? '',
-        stageInterest: stage || 'Não lembra a etapa',
+        stageInterest: stage || NO_STAGE,
         courseSlug: courseSlugFromStage(stage),
         source: journeySource(answers),
         consentText: CONSENT_TEXT,

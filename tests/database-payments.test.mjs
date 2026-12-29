@@ -324,3 +324,17 @@ test('a new lead calls the alert with its id only, once', async () => {
   await as('service_role', null, `select public.finish_lead_alert($1, 'enviado')`, [id])
   assert.equal((await one('select result from private.lead_alerts where lead_id = $1', [id])).result, 'enviado')
 })
+
+test('a visitor can add answers to a recent contact, and only valid codes', async () => {
+  const { id } = await one(`insert into public.leads (full_name, phone, consent, source) values ('Ana Lima', '88999997777', true, 'hero-whatsapp') returning id`)
+  const save = (source, stage = 'Ensino Médio') => as('anon', null, 'select public.save_lead_answers($1, $2, $3)', [id, source, stage])
+  const current = async () => (await one('select source, stage_interest from public.leads where id = $1', [id]))
+  await save('<script>')
+  await save('percurso:emprego:prova', 'outra coisa')
+  assert.equal((await current()).source, 'hero-whatsapp')
+  await save('percurso:faculdade:dinheiro:preparar:i')
+  assert.deepEqual(await current(), { source: 'percurso:faculdade:dinheiro:preparar:i', stage_interest: 'Ensino Médio' })
+  await db.query(`update public.leads set created_at = now() - interval '2 days' where id = $1`, [id])
+  await save('percurso:sonho')
+  assert.equal((await current()).source, 'percurso:faculdade:dinheiro:preparar:i')
+})

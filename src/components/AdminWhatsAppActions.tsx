@@ -10,6 +10,7 @@ export function AdminWhatsAppActions({
   enrollmentId,
   rejectionReason,
   only,
+  welcome,
 }: {
   phone: string
   name: string
@@ -19,12 +20,13 @@ export function AdminWhatsAppActions({
   rejectionReason?: string
   /** Mostra só as mensagens que fazem sentido na tela. */
   only?: string[]
+  welcome?: string
 }) {
   const [copied, setCopied] = useState('')
   if (!phoneLooksValid(phone)) {
     return <p className="mt-2 text-sm text-navy/60">Sem telefone válido para chamar no WhatsApp.</p>
   }
-  const messages = adminWhatsAppMessages({ name, stage, courseTitle, enrollmentId, rejectionReason }).filter((item) => !only || only.includes(item.id))
+  const messages = adminWhatsAppMessages({ name, stage, courseTitle, enrollmentId, rejectionReason, welcome }).filter((item) => !only || only.includes(item.id))
 
   const copy = async (id: string, text: string) => {
     try {
