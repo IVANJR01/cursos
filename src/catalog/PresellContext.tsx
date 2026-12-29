@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { checkoutDisplayOpen } from '../lib/checkout'
-import { parseCheckoutMethods } from '../lib/paymentMethods'
+import { parseCheckoutMethods, pixPriceCents } from '../lib/paymentMethods'
 import { supabase } from '../lib/supabase'
 
 export type PresellCourse = {
@@ -11,6 +11,7 @@ export type PresellCourse = {
   stage: string
   checkoutAvailable: boolean
   priceCents: number
+  pixCents?: number
   methodCount: number
 }
 
@@ -54,7 +55,7 @@ async function courseCheckout(courseId: string, offerSlug: string | undefined) {
   const priceCents = Number(status?.price_cents ?? 0)
   const methods = parseCheckoutMethods(methodsPayload).filter((method) => method.ready !== false)
   const checkoutAvailable = Boolean(status?.checkout_available) && checkoutDisplayOpen(priceCents, methods)
-  return { priceCents: checkoutAvailable ? priceCents : 0, methodCount: methods.length, checkoutAvailable }
+  return { priceCents: checkoutAvailable ? priceCents : 0, pixCents: checkoutAvailable ? pixPriceCents(methods, priceCents) : 0, methodCount: methods.length, checkoutAvailable }
 }
 
 export function PresellProvider({ children }: { children: ReactNode }) {

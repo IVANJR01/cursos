@@ -26,7 +26,6 @@ const TEST_BUILD = __VERCEL_PREVIEW__ && !supabaseConfigured
 
 const ENCCEJA_URL = 'https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/encceja'
 const EXAM_STEPS = ['Acompanhe no site do Inep quando abrem as inscrições do Encceja.', 'Faça sua inscrição no site oficial. É gratuita.', 'Passando na prova, peça o certificado ao órgão que você escolher na inscrição.']
-const PREP_STEPS = ['Confira o valor e faça sua matrícula aqui embaixo.', 'Estude com o material do curso, assim que a equipe liberar.', 'Faça sua inscrição gratuita no Encceja e vá para a prova.']
 
 const heading = 'text-[1.7rem] font-extrabold leading-tight text-navy outline-none sm:text-4xl focus-visible:ring-0 focus-visible:ring-offset-0'
 const card = 'rounded-3xl bg-white p-5 shadow-card sm:p-6'
@@ -95,7 +94,10 @@ function Result({ answers }: { answers: Answers }) {
   const examPath = answers.preparo !== 'preparar' && stage === 'Ensino Médio'
   const title = byStage.title
   const checkout = canGoToCheckout(answers) && prep?.checkoutAvailable ? prep : undefined
-  const steps = examPath ? EXAM_STEPS : checkout ? PREP_STEPS : byStage.steps
+  const pixPrice = checkout?.pixCents ? formatOfferPrice(checkout.pixCents) : null
+  // Quem já decidiu se preparar vê só a oferta: menos texto antes do botão.
+  const offerOnly = Boolean(checkout) && !examPath
+  const steps = examPath ? EXAM_STEPS : byStage.steps
   const price = checkout ? formatOfferPrice(checkout.priceCents) : null
   const wa = getWhatsAppLink(journeyWhatsAppMessage(answers))
   const reassure = REASSURE[answers.receio ?? 'golpe']
@@ -109,7 +111,7 @@ function Result({ answers }: { answers: Answers }) {
         {objetivo && <p className="mt-2 text-base text-navy/70">Seu objetivo: <strong className="text-navy">{objetivo.frase}</strong>.</p>}
       </div>
 
-      <ol className={`${card} space-y-4`}>
+      {!offerOnly && <ol className={`${card} space-y-4`}>
         {steps.map((text, i) => (
           <li key={text} className="flex gap-3 text-base leading-snug text-navy/80">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy text-sm font-extrabold text-sun">{i + 1}</span>
@@ -123,9 +125,9 @@ function Result({ answers }: { answers: Answers }) {
             </a>
           </li>
         )}
-      </ol>
+      </ol>}
 
-      <div className={`${card} flex gap-3`}>
+      {!offerOnly && <div className={`${card} flex gap-3`}>
         <ShieldCheck className="h-6 w-6 shrink-0 text-electric" aria-hidden />
         <div>
           <h2 className="text-lg font-bold text-navy">{reassure.t}</h2>
@@ -134,7 +136,7 @@ function Result({ answers }: { answers: Answers }) {
             <p className="mt-2 text-sm text-navy/70">Instituição: {settings.certifying_institution_name}. CNPJ {settings.cnpj}. {settings.authorization_act}.</p>
           )}
         </div>
-      </div>
+      </div>}
 
       {proofs.map((item) => (
         <figure key={item.nome + item.texto} className={card}>
@@ -149,10 +151,17 @@ function Result({ answers }: { answers: Answers }) {
           <p className="text-base text-white/80">Carregando o próximo passo…</p>
         ) : checkout ? (
           <>
-            <p className="text-lg font-bold">{examPath ? 'Quer estudar antes da prova?' : 'Prepare-se para a prova'}</p>
-            <p className="mt-1 text-base text-white/80">{checkout.title}</p>
-            {price && <p className="mt-1 font-display text-3xl font-extrabold text-sun">{price}</p>}
-            <p className="mt-1 text-sm text-white/75">Prepara para o Encceja. Não inclui certificado.</p>
+            <p className="font-display text-2xl font-extrabold">{checkout.title}</p>
+            {pixPrice ? (
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {[['Pix', pixPrice], ['Cartão até 12x', price]].map(([label, value]) => (
+                  <p key={label} className="rounded-2xl bg-white/10 px-3 py-3">
+                    <span className="block text-sm font-semibold text-white/80">{label}</span>
+                    <span className="block whitespace-nowrap font-display text-xl font-extrabold text-sun sm:text-3xl">{value}</span>
+                  </p>
+                ))}
+              </div>
+            ) : price && <p className="mt-1 font-display text-3xl font-extrabold text-sun">{price}</p>}
             <Link to={`/matricula/${checkout.slug}`} onClick={() => trackJourneyStep('ir-para-matricula')} className="btn-primary mt-4 w-full">
               {examPath ? 'Quero me preparar' : 'Fazer minha matrícula'} <ArrowRight className="h-5 w-5" />
             </Link>

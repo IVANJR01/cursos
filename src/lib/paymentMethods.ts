@@ -45,6 +45,12 @@ export function parseCheckoutMethods(payload: unknown): CheckoutPaymentMethod[] 
   })
 }
 
+/** Preço do Pix quando ele é menor que o do cartão. Zero quando o valor é um só. */
+export function pixPriceCents(methods: CheckoutPaymentMethod[], cardCents: number): number {
+  const cents = Number(methods.find((method) => method.method_type === 'stripe_checkout')?.public_config?.pix_price_cents ?? 0)
+  return Number.isInteger(cents) && cents > 0 && cents < cardCents ? cents : 0
+}
+
 export function validatePaymentMethodDraft(input: {
   name: string
   method_type: PaymentMethodType

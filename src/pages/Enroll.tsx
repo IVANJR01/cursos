@@ -9,7 +9,7 @@ import { checkoutDisplayOpen, checkoutUnlocked, formatOfferPrice } from '../lib/
 import { checkoutHelpWhatsAppMessage, checkoutWhatsAppPayMessage, enrollmentFollowUpWhatsAppMessage, shortEnrollmentId, stageFromSlug } from '../lib/conversion'
 import { loadAnswers } from '../lib/journey'
 import { storedLeadId } from '../lib/leads'
-import { parseCheckoutMethods, type CheckoutPaymentMethod } from '../lib/paymentMethods'
+import { parseCheckoutMethods, pixPriceCents, type CheckoutPaymentMethod } from '../lib/paymentMethods'
 import { safeCheckoutUrl } from '../lib/safeContent'
 import { supabase } from '../lib/supabase'
 import { captureUtms } from '../lib/utm'
@@ -164,6 +164,8 @@ export function Enroll() {
   const priceLabel = formatOfferPrice(priceCents)
   const byStripe = methods.some((method) => method.method_type === 'stripe_checkout')
   const installments = byStripe ? methods.find((method) => method.method_type === 'mercadopago_api') : undefined
+  // Com preço próprio no Pix, a Stripe cobra só o Pix e o cartão fica todo no parcelamento.
+  const pixLabel = installments ? formatOfferPrice(pixPriceCents(methods, priceCents)) : null
   const step = proofSent || openedExternal || (byStripe && enrollmentId && (alreadyPaid || params.get('retorno') === 'sucesso')) ? 3 : enrollmentId ? 2 : 1
   const locked = !checkoutOpen
   // No pagamento pela Stripe o cartão já mostra curso e valor: o resumo ao lado seria repetido.
@@ -569,9 +571,9 @@ export function Enroll() {
                 {installments && (
                   <div role="group" aria-label="Como você quer pagar" className="grid grid-cols-2 gap-3">
                     {([
-                      ['avista', 'À vista', 'Pix ou cartão em 1x'],
-                      ['parcelado', `Em até ${installments.max_installments ?? 12}x`, 'Parcelado no cartão'],
-                    ] as const).map(([way, label, detail]) => (
+                      pixLabel ? ['avista', 'Pix', pixLabel] : ['avista', 'À vista', 'Pix ou cartão em 1x'],
+                      pixLabel ? ['parcelado', 'Cartão', `${priceLabel} em até ${installments.max_installments ?? 12}x`] : ['parcelado', `Em até ${installments.max_installments ?? 12}x`, 'Parcelado no cartão'],
+                    ] as ['avista' | 'parcelado', string, string][]).map(([way, label, detail]) => (
                       <button key={way} type="button" aria-pressed={payWay === way} onClick={() => { setPayWay(way); setError('') }} className={`rounded-2xl border-2 bg-white px-3 py-3 text-left ${payWay === way ? 'border-electric shadow-card' : 'border-navy/10'}`}>
                         <span className={`flex items-center justify-between gap-2 text-lg font-extrabold ${payWay === way ? 'text-electric' : 'text-navy'}`}>
                           {label}
@@ -589,7 +591,7 @@ export function Enroll() {
                     return (
                       // Continua montado ao trocar de opção, para o aluno não perder o que já digitou.
                       <div key="stripe" className={installments && payWay === 'parcelado' ? 'hidden' : ''}>
-                        <StripePayment enrollmentId={enrollmentId} title={courseTitle} price={priceLabel} />
+                        <StripePayment enrollmentId={enrollmentId} title={courseTitle} price={pixLabel ?? priceLabel} />
                       </div>
                     )
                   }
