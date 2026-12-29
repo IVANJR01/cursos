@@ -1,9 +1,14 @@
+import { lazy, Suspense } from 'react'
 import { ArrowRight, BookOpen, GraduationCap, MessageCircle, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
 import { PhoneChat } from './PhoneChat'
 import { WhatsAppIcon, ctaClass } from './ui'
+
+// O áudio de teste foi feito no plano grátis do ElevenLabs, que não permite uso comercial.
+// Por isso só entra na versão de teste. Ver docs/narracao.md antes de liberar no site.
+const Narration = __VERCEL_PREVIEW__ ? lazy(() => import('./Narration')) : null
 
 const tiles = [
   { to: '/cursos/ensino-fundamental', icon: BookOpen, t: 'Ensino Fundamental', d: 'Uma nova oportunidade para continuar sua jornada.' },
@@ -110,6 +115,11 @@ export function Hero() {
           <p className="mt-3 text-center text-sm font-medium text-white/75 sm:text-left">
             4 perguntas rápidas para saber o seu caminho. Sem compromisso.
           </p>
+          {Narration && (
+            <Suspense fallback={<div className="mt-5 h-[60px]" />}>
+              <Narration />
+            </Suspense>
+          )}
         </div>
 
         <HeroVisual institutionReady={institutionReady} />
