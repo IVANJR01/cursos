@@ -1,4 +1,6 @@
-/** E-mail de aviso de contato novo, sem dependências, para poder ser testado fora do servidor. */
+/** E-mail de aviso de contato novo, sem dependências externas, para poder ser testado fora do servidor. */
+
+import { leadAnswers, leadOpener } from './leadAnswers.ts'
 
 export type AlertLead = {
   id: string
@@ -25,8 +27,7 @@ export function formatPhone(phone: string) {
 }
 
 export function leadWhatsAppLink(lead: AlertLead) {
-  const firstName = lead.full_name.trim().split(/\s+/)[0]
-  const text = `Olá, ${firstName}! Recebemos seu contato no site da 3M CURSOS. Como posso te ajudar?`
+  const text = leadOpener(lead.full_name, lead.source, lead.stage_interest.trim())
   return `https://wa.me/55${localDigits(lead.phone)}?text=${encodeURIComponent(text)}`
 }
 
@@ -38,15 +39,16 @@ export function leadEmail(lead: AlertLead, siteUrl: string) {
   const panel = `${siteUrl.replace(/\/+$/, '')}/admin/leads`
   const origin = lead.source.startsWith('percurso') ? 'Perguntas do site' : 'Formulário do site'
   const when = new Date(lead.created_at).toLocaleString('pt-BR', { timeZone: 'America/Fortaleza', dateStyle: 'short', timeStyle: 'short' })
+  const answers = leadAnswers(lead.source, lead.stage_interest.trim())
   const row = (label: string, value: string) =>
     `<tr><td style="padding:6px 16px 6px 0;color:#5b6577">${label}</td><td style="padding:6px 0;font-weight:bold">${escapeHtml(value)}</td></tr>`
   return {
     subject: `Novo contato: ${name} (${stage})`,
-    text: [`Novo contato no site`, `Nome: ${name}`, `WhatsApp: ${phone}`, `Etapa: ${stage}`, `Origem: ${origin}`, `Chegou: ${when}`, '', `Chamar no WhatsApp: ${link}`, `Ver no painel: ${panel}`].join('\n'),
+    text: [`Novo contato no site`, `Nome: ${name}`, `WhatsApp: ${phone}`, `Etapa: ${stage}`, `Origem: ${origin}`, `Chegou: ${when}`, ...answers.map((item) => `${item.question}: ${item.answer}`), '', `Chamar no WhatsApp: ${link}`, `Ver no painel: ${panel}`].join('\n'),
     html: `<!doctype html><html lang="pt-BR"><body style="margin:0;padding:24px;background:#f3f5f9;font-family:Arial,sans-serif;color:#071426">
 <div style="max-width:480px;margin:0 auto;background:#fff;border-radius:16px;padding:24px">
 <h1 style="margin:0 0 12px;font-size:20px">Novo contato no site</h1>
-<table style="border-collapse:collapse;font-size:16px">${row('Nome', name)}${row('WhatsApp', phone)}${row('Etapa', stage)}${row('Origem', origin)}${row('Chegou', when)}</table>
+<table style="border-collapse:collapse;font-size:16px">${row('Nome', name)}${row('WhatsApp', phone)}${row('Etapa', stage)}${row('Origem', origin)}${row('Chegou', when)}${answers.map((item) => row(item.question, item.answer)).join('')}</table>
 <a href="${escapeHtml(link)}" style="display:block;margin:20px 0 12px;padding:16px;border-radius:12px;background:#128c4a;color:#fff;text-align:center;text-decoration:none;font-size:17px;font-weight:bold">Chamar no WhatsApp</a>
 <a href="${escapeHtml(panel)}" style="display:block;text-align:center;color:#1769ff;font-size:14px">Ver no painel</a>
 </div></body></html>`,

@@ -81,9 +81,11 @@ export function canGoToCheckout(a: Answers, coversFundamental = PREP_COVERS_FUND
   return coversFundamental || stageFor(a.situacao) === 'Ensino Médio'
 }
 
-/** Aparece no Painel, na origem do contato (limite de 40 letras no banco). */
+const SITUACAO_CODE: Record<Situacao, string> = { fundamental: 'f', medio: 'm', 'medio-incompleto': 'i', 'nao-sei': 'n' }
+
+/** As respostas, na origem do contato (limite de 40 letras no banco). O painel lê com leadAnswers.ts. */
 export function journeySource(a: Answers): string {
-  return ['percurso', a.objetivo, a.receio, a.preparo].filter(Boolean).join(':').slice(0, 40)
+  return ['percurso', a.objetivo, a.receio, a.preparo, a.situacao && SITUACAO_CODE[a.situacao]].filter(Boolean).join(':').slice(0, 40)
 }
 
 export function journeyWhatsAppMessage(a: Answers): string {

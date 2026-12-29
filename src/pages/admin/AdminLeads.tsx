@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AdminWhatsAppActions } from '../../components/AdminWhatsAppActions'
 import { LEAD_STAGES } from '../../lib/adminPanel'
-import { leadWelcomeMessage, phoneLooksValid } from '../../lib/conversion'
+import { phoneLooksValid } from '../../lib/conversion'
 import { whatsappHref } from '../../lib/csv'
 import { supabase } from '../../lib/supabase'
+import { leadAnswers, leadOpener } from '../../../supabase/functions/_shared/leadAnswers'
 import { AdminShell } from './AdminShell'
 import { Chips, Dialog, Notice, outline, solid } from './ui'
 
@@ -26,6 +27,21 @@ type Staff = { id: string; full_name: string; email: string | null }
 
 const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+function Answers({ lead }: { lead: Lead }) {
+  const answers = leadAnswers(lead.source, lead.stage_interest)
+  if (answers.length === 0) return <p className="mt-2 text-sm text-navy/75">Só deixou o contato, não respondeu às perguntas.</p>
+  return (
+    <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+      {answers.map((item) => (
+        <div key={item.id}>
+          <dt className="inline text-navy/75">{item.question}: </dt>
+          <dd className="inline font-bold text-navy">{item.answer}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
 
 export function AdminLeads() {
   const [leads, setLeads] = useState<Lead[] | null>(null)
@@ -78,12 +94,13 @@ export function AdminLeads() {
       {leads && shown.length === 0 && <p className="rounded-2xl bg-white p-5 text-navy/75 shadow-card">{leads.length === 0 ? 'Nenhum contato ainda. Quando alguém preencher o formulário do site, aparece aqui.' : 'Nenhum contato com esse filtro.'}</p>}
       <ul className="grid gap-3">
         {shown.map((lead) => {
-          const href = phoneLooksValid(lead.phone) ? whatsappHref(lead.phone, leadWelcomeMessage(lead.full_name, lead.stage_interest)) : null
+          const href = phoneLooksValid(lead.phone) ? whatsappHref(lead.phone, leadOpener(lead.full_name, lead.source, lead.stage_interest)) : null
           return (
             <li key={lead.id} className="rounded-2xl bg-white p-4 shadow-card md:flex md:items-center md:justify-between md:gap-4">
               <div className="min-w-0">
                 <p className="font-extrabold text-navy">{lead.full_name}</p>
                 <p className="text-sm text-navy/75">{[lead.stage_interest, lead.phone, when(lead.created_at)].filter(Boolean).join(' · ')}</p>
+                <Answers lead={lead} />
                 {lead.notes && <p className="mt-1 line-clamp-2 text-sm text-navy/75">Anotação: {lead.notes}</p>}
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 md:mt-0 md:flex md:shrink-0">
@@ -91,7 +108,7 @@ export function AdminLeads() {
                   {LEAD_STAGES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
                 </select>
                 {href && <a href={href} target="_blank" rel="noopener noreferrer" className={solid}><span className="sm:hidden">WhatsApp</span><span className="hidden sm:inline">Chamar no WhatsApp</span></a>}
-                <button type="button" className={outline} onClick={() => { setError(''); setOpen(lead) }}>Anotar</button>
+                <button type="button" className={outline} onClick={() => { setError(''); setOpen(lead) }}>Abrir ficha</button>
               </div>
             </li>
           )
@@ -100,7 +117,8 @@ export function AdminLeads() {
       {open && (
         <Dialog title={open.full_name} onClose={() => setOpen(null)}>
           <p className="mt-1 text-sm text-navy/75">{[open.phone, open.stage_interest].filter(Boolean).join(' · ')}</p>
-          <p className="text-sm text-navy/75">Veio de: {[open.utm_source || open.source || 'site', open.utm_campaign].filter(Boolean).join(', ')}</p>
+          <p className="text-sm text-navy/75">Veio de: {[open.utm_source || (open.source.startsWith('percurso') ? 'perguntas do site' : 'formulário do site'), open.utm_campaign].filter(Boolean).join(', ')}</p>
+          <Answers lead={open} />
           <label className="mt-4 block text-sm font-semibold text-navy">Anotações da equipe
             <textarea value={open.notes} onChange={(event) => setOpen({ ...open, notes: event.target.value })} className="field" rows={4} />
           </label>
@@ -114,7 +132,7 @@ export function AdminLeads() {
           )}
           <div className="mt-3"><Notice error={error} /></div>
           <button type="button" className="btn-dark w-full" onClick={() => void update(open).then((ok) => { if (ok) setOpen(null) })}>Salvar</button>
-          <AdminWhatsAppActions phone={open.phone} name={open.full_name} stage={open.stage_interest} only={['welcome', 'reminder']} />
+          <AdminWhatsAppActions phone={open.phone} name={open.full_name} stage={open.stage_interest} only={['welcome', 'reminder']} welcome={leadOpener(open.full_name, open.source, open.stage_interest)} />
         </Dialog>
       )}
     </AdminShell>

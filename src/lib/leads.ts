@@ -43,6 +43,17 @@ export async function saveLead(input: LeadInput): Promise<void> {
   }
 }
 
+/** Contato já gravado: guarda nele as respostas. Se falhar, a pessoa segue normalmente. */
+export async function saveLeadAnswers(source: string, stageInterest: string): Promise<void> {
+  const id = storedLeadId()
+  if (!supabase || !id) return
+  try {
+    await supabase.rpc('save_lead_answers', { p_lead_id: id, p_source: source, p_stage_interest: stageInterest })
+  } catch {
+    /* o contato continua salvo */
+  }
+}
+
 export function storedLeadId(): string | null {
   try {
     return sessionStorage.getItem('tse-lead-id')

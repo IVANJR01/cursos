@@ -78,9 +78,11 @@ export function adminWhatsAppMessages(input: {
   courseTitle?: string
   enrollmentId?: string
   rejectionReason?: string
+  /** Primeira mensagem já montada com as respostas da pessoa. */
+  welcome?: string
 }) {
   return [
-    { id: 'welcome', label: 'Primeira mensagem', text: leadWelcomeMessage(input.name, input.stage ?? '') },
+    { id: 'welcome', label: 'Primeira mensagem', text: input.welcome || leadWelcomeMessage(input.name, input.stage ?? '') },
     { id: 'reminder', label: 'Lembrete de pagamento', text: paymentReminderMessage(input.name, input.courseTitle ?? '') },
     { id: 'proof', label: 'Pagamento recebido, pedir documentos', text: proofReceivedMessage(input.name, input.enrollmentId ?? '') },
     { id: 'rejected', label: 'Comprovante recusado', text: proofRejectedMessage(input.name, input.enrollmentId ?? '', input.rejectionReason ?? '') },
