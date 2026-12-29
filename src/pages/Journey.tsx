@@ -7,7 +7,7 @@ import { WhatsAppIcon } from '../components/ui'
 import { formatOfferPrice } from '../lib/checkout'
 import { courseSlugFromStage } from '../lib/conversion'
 import {
-  CONTACT_STEP, IDADES, OBJETIVOS, PREPAROS, QUESTIONS, RECEIOS, RESULT_STEP, SITUACOES, VALORES, VALUE_STEP,
+  CONTACT_STEP, IDADES, OBJETIVOS, PARCELAS_SEM_JUROS, PREPAROS, QUESTIONS, RECEIOS, RESULT_STEP, SITUACOES, VALORES, VALUE_STEP,
   canGoToCheckout, furthestStep, journeySource, journeyWhatsAppMessage, loadAnswers, showsValues, stageFor, stepAfter, stepBefore, storeAnswers,
   type Answers, type Caminho, type Preparo, type Receio,
 } from '../lib/journey'
@@ -168,6 +168,11 @@ const VALUE_TEXT: Record<Caminho, { t: string; d: string }> = {
   estudar: { t: 'Ajuda para passar na prova', d: 'Você se prepara primeiro e faz a prova da instituição quando se sentir pronto.' },
 }
 
+function installments(cents: number): string | null {
+  const each = formatOfferPrice(cents / PARCELAS_SEM_JUROS)
+  return each && `ou ${PARCELAS_SEM_JUROS}x de ${each} sem juros`
+}
+
 /** Para quem ainda não sabe: os dois valores lado a lado, e pode seguir sem decidir. */
 function Compare({ onPick, onNext }: { onPick: (id: Caminho) => void; onNext: () => void }) {
   return (
@@ -178,6 +183,7 @@ function Compare({ onPick, onNext }: { onPick: (id: Caminho) => void; onNext: ()
           <button key={id} type="button" onClick={() => onPick(id)} className="flex flex-col rounded-3xl bg-navy p-4 text-left text-white shadow-card sm:p-5">
             <span className="text-base font-bold leading-snug">{VALUE_TEXT[id].t}</span>
             <span className="mt-2 whitespace-nowrap font-display text-base font-extrabold text-sun min-[360px]:text-xl sm:text-3xl">{formatOfferPrice(VALORES[id]) ?? 'Valor a definir'}</span>
+            <span className="mt-1 text-sm font-semibold leading-snug text-white">{installments(VALORES[id])}</span>
             <span className="mt-2 text-sm leading-snug text-white/80">{VALUE_TEXT[id].d}</span>
             <span className="mt-auto flex items-center gap-1 pt-4 text-base font-bold text-sun">Escolher <ArrowRight className="h-4 w-4" /></span>
           </button>
@@ -200,6 +206,7 @@ function Values({ preparo, onSwap, onNext }: { preparo: Preparo; onSwap: (id: Ca
       <div className="mt-6 rounded-3xl bg-navy p-5 text-white shadow-card sm:p-6" aria-live="polite">
         <p className="text-lg font-bold">{VALUE_TEXT[preparo].t}</p>
         <p className="mt-1 font-display text-4xl font-extrabold text-sun">{price ?? 'Valor a definir'}</p>
+        <p className="mt-1 text-base font-semibold text-white">{installments(VALORES[preparo])}</p>
         <p className="mt-3 text-base leading-snug text-white/80">{VALUE_TEXT[preparo].d} O certificado é emitido por ela, depois da sua aprovação.</p>
         <button type="button" onClick={onNext} className="btn-primary mt-5 w-full">Continuar <ArrowRight className="h-5 w-5" /></button>
       </div>

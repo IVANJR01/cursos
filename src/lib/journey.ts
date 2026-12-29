@@ -54,7 +54,9 @@ export const PREPAROS: { id: Preparo; label: string; hint: string; frase: string
 ]
 
 /** Valor de cada caminho do Ensino Médio, em centavos. Com zero, a tela de valores não aparece. */
-export const VALORES: Record<Caminho, number> = { pronto: 0, estudar: 0 }
+export const VALORES: Record<Caminho, number> = { pronto: 50000, estudar: 55000 }
+/** Parcelas sem juros para o aluno; a taxa fica com a escola. */
+export const PARCELAS_SEM_JUROS = 2
 
 export const QUESTIONS = 5
 export const VALUE_STEP = 6
