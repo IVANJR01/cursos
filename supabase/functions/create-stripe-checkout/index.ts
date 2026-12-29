@@ -52,7 +52,9 @@ Deno.serve(async (req) => {
   if (payment.session_id) {
     const current = await stripeRequest<StripeSession>(key, `checkout/sessions/${encodeURIComponent(payment.session_id)}`)
     if (!current.ok) return json({ error: 'Não foi possível consultar a Stripe' }, 502)
-    if (current.data.status === 'open' && current.data.url && !payment.price_changed) {
+    // Páginas abertas antes de 29/12/2026 11h40 ainda mostram a descrição antiga: fecha e abre outra.
+    // Elas valem 24 horas, então a conferência da data pode sair do código depois de 30/12/2026.
+    if (current.data.status === 'open' && current.data.url && !payment.price_changed && (current.data.created ?? 0) >= 1798555200) {
       return json({ checkout_url: current.data.url, payment_id: payment.payment_id })
     }
     if (current.data.status === 'complete') {
@@ -78,7 +80,6 @@ Deno.serve(async (req) => {
       enrollmentId,
       amountCents: payment.amount_cents,
       title: payment.title,
-      description: payment.description,
       email: user.email ?? '',
       siteUrl,
       slug: payment.slug,

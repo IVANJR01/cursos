@@ -1,6 +1,7 @@
 /** Regras da Stripe sem dependências, para poderem ser testadas fora do servidor. */
 
 export type StripeSession = {
+  created?: number
   id: string
   url?: string | null
   status?: string | null
@@ -35,7 +36,6 @@ export function checkoutParams(input: {
   enrollmentId: string
   amountCents: number
   title: string
-  description: string
   email: string
   siteUrl: string
   slug: string
@@ -52,7 +52,7 @@ export function checkoutParams(input: {
       price_data: {
         currency: 'brl',
         unit_amount: input.amountCents,
-        product_data: { name: input.title, description: input.description || undefined },
+        product_data: { name: input.title },
       },
     }],
     metadata,
