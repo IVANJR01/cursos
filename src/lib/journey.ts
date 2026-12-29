@@ -4,12 +4,16 @@ export type Situacao = 'fundamental' | 'medio' | 'medio-incompleto' | 'nao-sei'
 export type Idade = 'menor' | 'maior'
 export type Objetivo = 'emprego' | 'faculdade' | 'concurso' | 'sonho'
 export type Receio = 'golpe' | 'prova' | 'tempo' | 'dinheiro'
+/** Caminhos com valor. Os dois têm prova. */
+export type Caminho = 'pronto' | 'estudar'
+export type Preparo = Caminho | 'nao-sei'
 
 export type Answers = {
   situacao?: Situacao
   idade?: Idade
   objetivo?: Objetivo
   receio?: Receio
+  preparo?: Preparo
   nome?: string
   telefone?: string
   /** O contato já foi gravado; voltar e avançar não pode gravar de novo. */
@@ -42,8 +46,39 @@ export const RECEIOS: { id: Receio; label: string; frase: string }[] = [
   { id: 'dinheiro', label: 'O preço', frase: 'o valor e como pagar' },
 ]
 
-export const CONTACT_STEP = 5
-export const RESULT_STEP = 6
+/** Os dois caminhos têm prova: o certificado depende da aprovação. */
+export const PREPAROS: { id: Preparo; label: string; hint: string; frase: string }[] = [
+  { id: 'pronto', label: 'Sim, quero fazer a prova', hint: 'Já me sinto pronto', frase: 'já quero fazer a prova' },
+  { id: 'estudar', label: 'Quero ajuda para passar', hint: 'Me preparo primeiro e depois faço a prova', frase: 'quero ajuda para me preparar e passar' },
+  { id: 'nao-sei', label: 'Ainda não sei', hint: 'Quero comparar os dois caminhos', frase: 'ainda não sei se faço agora ou estudo antes' },
+]
+
+/** Valor de cada caminho do Ensino Médio, em centavos. Com zero, a tela de valores não aparece. */
+export const VALORES: Record<Caminho, number> = { pronto: 50000, estudar: 55000 }
+/** Parcelas sem juros para o aluno; a taxa fica com a escola. */
+export const PARCELAS_SEM_JUROS = 2
+
+export const QUESTIONS = 5
+export const VALUE_STEP = 6
+export const CONTACT_STEP = 7
+export const RESULT_STEP = 8
+
+/** Só mostra valor a quem pode se matricular no Médio, e só com os dois valores definidos. */
+export function showsValues(a: Answers, valores = VALORES): boolean {
+  return canGoToCheckout(a) && valores.pronto > 0 && valores.estudar > 0
+}
+
+/** Próxima tela, pulando os valores quando não há o que mostrar e o contato já gravado. */
+export function stepAfter(step: number, a: Answers, values: boolean): number {
+  let next = step + 1
+  if (next === VALUE_STEP && !values) next = CONTACT_STEP
+  if (next === CONTACT_STEP && a.salvo) next = RESULT_STEP
+  return next
+}
+
+export function stepBefore(step: number, values: boolean): number {
+  return step === CONTACT_STEP && !values ? QUESTIONS : step - 1
+}
 
 /** Até onde a pessoa pode ir com o que já respondeu. */
 export function furthestStep(a: Answers): number {
@@ -51,6 +86,7 @@ export function furthestStep(a: Answers): number {
   if (a.idade !== 'maior') return 2
   if (!a.objetivo) return 3
   if (!a.receio) return 4
+  if (!a.preparo) return QUESTIONS
   return a.salvo ? RESULT_STEP : CONTACT_STEP
 }
 
@@ -68,18 +104,20 @@ export function canGoToCheckout(a: Answers): boolean {
 
 /** Aparece no Painel, na origem do contato (limite de 40 letras no banco). */
 export function journeySource(a: Answers): string {
-  return ['percurso', a.objetivo, a.receio].filter(Boolean).join(':').slice(0, 40)
+  return ['percurso', a.objetivo, a.receio, a.preparo].filter(Boolean).join(':').slice(0, 40)
 }
 
 export function journeyWhatsAppMessage(a: Answers): string {
   const situacao = SITUACOES.find((x) => x.id === a.situacao)
   const objetivo = OBJETIVOS.find((x) => x.id === a.objetivo)
   const receio = RECEIOS.find((x) => x.id === a.receio)
+  const preparo = PREPAROS.find((x) => x.id === a.preparo)
   return [
     `Olá! Me chamo ${(a.nome ?? '').trim()} e quero concluir meus estudos.`,
     situacao && `Minha situação: ${situacao.label}.`,
     objetivo && `Meu objetivo: ${objetivo.frase}.`,
     receio && `Quero entender: ${receio.frase}.`,
+    preparo && `Sobre a prova: ${preparo.frase}.`,
   ].filter(Boolean).join(' ')
 }
 

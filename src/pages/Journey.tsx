@@ -7,9 +7,9 @@ import { WhatsAppIcon } from '../components/ui'
 import { formatOfferPrice } from '../lib/checkout'
 import { courseSlugFromStage } from '../lib/conversion'
 import {
-  CONTACT_STEP, IDADES, OBJETIVOS, RECEIOS, RESULT_STEP, SITUACOES,
-  canGoToCheckout, furthestStep, journeySource, journeyWhatsAppMessage, loadAnswers, stageFor, storeAnswers,
-  type Answers, type Receio,
+  CONTACT_STEP, IDADES, OBJETIVOS, PARCELAS_SEM_JUROS, PREPAROS, QUESTIONS, RECEIOS, RESULT_STEP, SITUACOES, VALORES, VALUE_STEP,
+  canGoToCheckout, furthestStep, journeySource, journeyWhatsAppMessage, loadAnswers, showsValues, stageFor, stepAfter, stepBefore, storeAnswers,
+  type Answers, type Caminho, type Preparo, type Receio,
 } from '../lib/journey'
 import { saveLead } from '../lib/leads'
 import { supabaseConfigured } from '../lib/supabase'
@@ -24,7 +24,7 @@ const CONSENT_TEXT = 'Autorizo o contato pelo WhatsApp sobre as minhas respostas
 /** Prévia da Vercel sem banco: dá para ver o percurso inteiro sem gravar ninguém. */
 const TEST_BUILD = __VERCEL_PREVIEW__ && !supabaseConfigured
 
-const heading = 'text-[1.7rem] font-extrabold leading-tight text-navy outline-none sm:text-4xl'
+const heading = 'text-[1.7rem] font-extrabold leading-tight text-navy outline-none sm:text-4xl focus-visible:ring-0 focus-visible:ring-offset-0'
 const card = 'rounded-3xl bg-white p-5 shadow-card sm:p-6'
 
 function Options<T extends string>({ items, selected, onPick }: {
@@ -163,6 +163,60 @@ function Result({ answers }: { answers: Answers }) {
   )
 }
 
+const VALUE_TEXT: Record<Caminho, { t: string; d: string }> = {
+  pronto: { t: 'Fazer a prova', d: 'Você se matricula e faz a prova da instituição.' },
+  estudar: { t: 'Ajuda para passar na prova', d: 'Você se prepara primeiro e faz a prova da instituição quando se sentir pronto.' },
+}
+
+function installments(cents: number): string | null {
+  const each = formatOfferPrice(cents / PARCELAS_SEM_JUROS)
+  return each && `ou ${PARCELAS_SEM_JUROS}x de ${each} sem juros`
+}
+
+/** Para quem ainda não sabe: os dois valores lado a lado, e pode seguir sem decidir. */
+function Compare({ onPick, onNext }: { onPick: (id: Caminho) => void; onNext: () => void }) {
+  return (
+    <>
+      <h1 tabIndex={-1} data-step-title className={heading}>Compare os dois caminhos</h1>
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        {(['pronto', 'estudar'] as const).map((id) => (
+          <button key={id} type="button" onClick={() => onPick(id)} className="flex flex-col rounded-3xl bg-navy p-4 text-left text-white shadow-card sm:p-5">
+            <span className="text-base font-bold leading-snug">{VALUE_TEXT[id].t}</span>
+            <span className="mt-2 whitespace-nowrap font-display text-base font-extrabold text-sun min-[360px]:text-xl sm:text-3xl">{formatOfferPrice(VALORES[id]) ?? 'Valor a definir'}</span>
+            <span className="mt-1 text-sm font-semibold leading-snug text-white">{installments(VALORES[id])}</span>
+            <span className="mt-2 text-sm leading-snug text-white/80">{VALUE_TEXT[id].d}</span>
+            <span className="mt-auto flex items-center gap-1 pt-4 text-base font-bold text-sun">Escolher <ArrowRight className="h-4 w-4" /></span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-3 text-sm text-navy/70">O certificado é emitido pela instituição, depois da sua aprovação.</p>
+      <button type="button" onClick={onNext} className="btn-touch mt-2 w-full rounded-2xl px-4 text-base font-semibold text-electric underline underline-offset-4">Decidir depois</button>
+    </>
+  )
+}
+
+/** Mostra o valor do caminho escolhido e deixa trocar. Os dois caminhos têm prova. */
+function Values({ preparo, onSwap, onNext }: { preparo: Preparo; onSwap: (id: Caminho) => void; onNext: () => void }) {
+  if (preparo === 'nao-sei') return <Compare onPick={(id) => { onSwap(id); onNext() }} onNext={onNext} />
+  const other: Caminho = preparo === 'pronto' ? 'estudar' : 'pronto'
+  const price = formatOfferPrice(VALORES[preparo])
+  return (
+    <>
+      <h1 tabIndex={-1} data-step-title className={heading}>O valor do caminho que você escolheu</h1>
+      <div className="mt-6 rounded-3xl bg-navy p-5 text-white shadow-card sm:p-6" aria-live="polite">
+        <p className="text-lg font-bold">{VALUE_TEXT[preparo].t}</p>
+        <p className="mt-1 font-display text-4xl font-extrabold text-sun">{price ?? 'Valor a definir'}</p>
+        <p className="mt-1 text-base font-semibold text-white">{installments(VALORES[preparo])}</p>
+        <p className="mt-3 text-base leading-snug text-white/80">{VALUE_TEXT[preparo].d} O certificado é emitido por ela, depois da sua aprovação.</p>
+        <button type="button" onClick={onNext} className="btn-primary mt-5 w-full">Continuar <ArrowRight className="h-5 w-5" /></button>
+      </div>
+      <button type="button" onClick={() => onSwap(other)} className="btn-touch mt-3 w-full rounded-2xl px-4 text-base font-semibold text-electric underline underline-offset-4">
+        Ver o valor de: {VALUE_TEXT[other].t.toLowerCase()}
+      </button>
+    </>
+  )
+}
+
 function Underage() {
   return (
     <>
@@ -185,9 +239,12 @@ export function Journey() {
   const main = useRef<HTMLElement>(null)
 
   const asked = Math.max(1, Math.floor(Number(params.get('p')) || 1))
-  const step = Math.min(asked, furthestStep(answers))
+  // Na versão de teste a tela aparece mesmo sem valores, para poder ser vista.
+  const values = showsValues(answers) || (TEST_BUILD && canGoToCheckout(answers))
+  const reached = Math.min(asked, furthestStep(answers))
+  const step = reached === VALUE_STEP && !values ? stepAfter(QUESTIONS, answers, false) : reached
   const underage = asked > 2 && answers.idade === 'menor'
-  const view = underage ? 'menor-de-idade' : step === RESULT_STEP ? 'resultado' : step === CONTACT_STEP ? 'contato' : `pergunta-${step}`
+  const view = underage ? 'menor-de-idade' : step === RESULT_STEP ? 'resultado' : step === CONTACT_STEP ? 'contato' : step === VALUE_STEP ? 'valores' : `pergunta-${step}`
 
   useEffect(() => {
     trackJourneyStep(view)
@@ -204,7 +261,7 @@ export function Journey() {
   const go = (n: number) => navigate(`/comecar?p=${n}`)
   const pick = (patch: Partial<Answers>) => {
     const next = update(patch)
-    go(step + 1 === CONTACT_STEP && next.salvo ? RESULT_STEP : step + 1)
+    go(stepAfter(step, next, showsValues(next) || (TEST_BUILD && canGoToCheckout(next))))
   }
 
   const stage = stageFor(answers.situacao)
@@ -239,7 +296,7 @@ export function Journey() {
       <header className="bg-navy">
         <div className="mx-auto flex h-16 w-full max-w-xl items-center justify-between px-4">
           <Logo />
-          {step < RESULT_STEP && !underage && <p className="text-sm font-semibold text-white/80">{step < CONTACT_STEP ? `${step} de 4` : 'Última etapa'}</p>}
+          {step < RESULT_STEP && !underage && <p className="text-sm font-semibold text-white/80">{step <= QUESTIONS ? `${step} de ${QUESTIONS}` : step === VALUE_STEP ? 'Seu valor' : 'Última etapa'}</p>}
         </div>
         <div className="h-1.5 bg-white/10" aria-hidden>
           <div className="h-full bg-sun transition-all duration-300" style={{ width: `${underage ? 100 : ((step - 1) / (RESULT_STEP - 1)) * 100}%` }} />
@@ -250,7 +307,7 @@ export function Journey() {
 
       <main ref={main} className="mx-auto w-full max-w-xl flex-1 px-4 pb-10 pt-4">
         {step < RESULT_STEP && (
-          <button type="button" onClick={() => (underage ? go(2) : step === 1 ? navigate('/') : go(step - 1))} className="btn-touch -ml-1 mb-1 flex items-center gap-1.5 px-1 text-[15px] font-semibold text-navy/70">
+          <button type="button" onClick={() => (underage ? go(2) : step === 1 ? navigate('/') : go(stepBefore(step, values)))} className="btn-touch -ml-1 mb-1 flex items-center gap-1.5 px-1 text-[15px] font-semibold text-navy/70">
             <ArrowLeft className="h-4 w-4" aria-hidden /> Voltar
           </button>
         )}
@@ -282,6 +339,15 @@ export function Journey() {
                 <p className="mt-2 text-base text-navy/70">Pode ser sincero. Isso ajuda a equipe a atender você melhor.</p>
                 <Options items={RECEIOS} selected={answers.receio} onPick={(receio) => pick({ receio })} />
               </>
+            )}
+            {step === QUESTIONS && (
+              <>
+                <h1 tabIndex={-1} data-step-title className={heading}>Você já se sente pronto para a prova?</h1>
+                <Options items={PREPAROS} selected={answers.preparo} onPick={(preparo) => pick({ preparo })} />
+              </>
+            )}
+            {step === VALUE_STEP && answers.preparo && (
+              <Values preparo={answers.preparo} onSwap={(preparo) => update({ preparo })} onNext={() => go(stepAfter(VALUE_STEP, answers, true))} />
             )}
             {step === CONTACT_STEP && (
               <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
