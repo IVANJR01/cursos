@@ -78,7 +78,6 @@ Deno.serve(async (req) => {
       enrollmentId,
       amountCents: payment.amount_cents,
       title: payment.title,
-      description: payment.description,
       email: user.email ?? '',
       siteUrl,
       slug: payment.slug,

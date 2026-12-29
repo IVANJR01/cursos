@@ -35,7 +35,6 @@ export function checkoutParams(input: {
   enrollmentId: string
   amountCents: number
   title: string
-  description: string
   email: string
   siteUrl: string
   slug: string
@@ -52,7 +51,7 @@ export function checkoutParams(input: {
       price_data: {
         currency: 'brl',
         unit_amount: input.amountCents,
-        product_data: { name: input.title, description: input.description || undefined },
+        product_data: { name: input.title },
       },
     }],
     metadata,

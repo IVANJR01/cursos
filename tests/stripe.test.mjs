@@ -12,7 +12,7 @@ test('live key needs an explicit release', () => {
 })
 
 test('checkout request carries price, reference and return address', () => {
-  const form = toForm(checkoutParams({ paymentId: 'p1', enrollmentId: 'e1', amountCents: 55000, title: 'Preparatório', description: '', email: '', siteUrl: 'https://site.test', slug: 'x' }))
+  const form = toForm(checkoutParams({ paymentId: 'p1', enrollmentId: 'e1', amountCents: 55000, title: 'Preparatório', email: '', siteUrl: 'https://site.test', slug: 'x' }))
   assert.equal(form.get('line_items[0][price_data][unit_amount]'), '55000')
   assert.equal(form.get('line_items[0][price_data][currency]'), 'brl')
   assert.equal(form.get('metadata[payment_id]'), 'p1')
