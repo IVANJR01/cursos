@@ -124,7 +124,7 @@ export function ExpressLeadDrawer() {
               void submit()
             }}
           >
-            <p className="text-sm text-navy/70">Informe só o essencial. O contato é gravado antes de qualquer conversa.</p>
+            <p className="text-sm text-navy/70">Leva menos de um minuto. A equipe responde pelo WhatsApp.</p>
             <label className="block text-sm font-semibold text-navy">
               Nome completo
               <input className={`${field} mt-1 border-navy/10`} autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} required />

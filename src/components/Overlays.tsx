@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Cookie, X } from 'lucide-react'
+import { Cookie } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
 import { getConsent, loadTrackers, setConsent, trackLead } from '../lib/tracking'
@@ -113,40 +113,6 @@ export function CookieBanner({ forceOpen, onClose }: { forceOpen: boolean; onClo
         <button type="button" onClick={() => void save(choosing ? { analytics, marketing } : { analytics: true, marketing: true })} className="min-h-[44px] flex-1 rounded-xl bg-electric px-3 text-sm font-bold text-white hover:bg-electric-600">
           {choosing ? 'Salvar escolhas' : 'Aceitar'}
         </button>
-      </div>
-    </div>
-  )
-}
-
-export function PrivacyModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { settings } = useSiteSettings()
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
-    }
-  }, [open, onClose])
-  if (!open) return null
-  return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-navy/70 p-0 sm:items-center sm:p-6" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="privacy-title" onClick={(e) => e.stopPropagation()}
-        className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white p-6 sm:rounded-2xl sm:p-10">
-        <div className="flex items-start justify-between gap-4">
-          <h2 id="privacy-title" className="text-2xl font-extrabold text-navy">Política de Privacidade</h2>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="grid h-12 w-12 place-items-center rounded-xl bg-mist text-navy"><X className="h-5 w-5" /></button>
-        </div>
-        <div className="mt-6 space-y-4 text-[15px] leading-relaxed text-navy/75">
-          <p>Esta política explica como {settings.brand_name} trata os dados pessoais de quem visita este site, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</p>
-          <p><strong className="text-navy">Dados coletados:</strong> nome, número de WhatsApp e etapa de interesse informados voluntariamente no formulário, além de dados de navegação (cookies), apenas com o seu consentimento.</p>
-          <p><strong className="text-navy">Finalidade:</strong> entrar em contato para prestar orientação sobre a conclusão dos estudos e medir o desempenho do site.</p>
-          <p><strong className="text-navy">Compartilhamento:</strong> não vendemos dados. Informações podem ser compartilhadas com a instituição de ensino responsável pela certificação somente quando necessário para o seu atendimento e com sua ciência.</p>
-          <p><strong className="text-navy">Seus direitos:</strong> você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento{settings.contact_email ? ` pelo e-mail ${settings.contact_email}` : ''} ou pelo WhatsApp.</p>
-          <p><strong className="text-navy">Cookies:</strong> ferramentas como Google Analytics e Meta Pixel só são carregadas se você aceitar. Você pode mudar sua escolha em “Preferências de cookies”, no rodapé.</p>
-        </div>
       </div>
     </div>
   )

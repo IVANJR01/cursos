@@ -1,6 +1,4 @@
 import { useEffect, type ReactNode } from 'react'
-import { getWhatsAppLink } from '../lib/whatsapp'
-import { trackLead } from '../lib/tracking'
 
 type Variant = 'primary' | 'secondary' | 'blue' | 'outline-dark'
 
@@ -18,41 +16,6 @@ const styles: Record<Variant, string> = {
 export function ctaClass(variant: Variant = 'primary', size: 'md' | 'lg' = 'md') {
   const sz = size === 'lg' ? 'min-h-[60px] px-7 py-4 text-base sm:text-lg' : 'min-h-[52px] px-6 py-3 text-sm sm:text-[15px]'
   return `group inline-flex items-center justify-center gap-2.5 rounded-2xl text-center font-bold uppercase leading-tight tracking-wide transition-all duration-300 [&>svg]:shrink-0 ${sz} ${styles[variant]}`
-}
-
-/** Botão que abre o WhatsApp. */
-export function CTAButton({
-  children,
-  variant = 'primary',
-  message,
-  source,
-  size = 'md',
-  className = '',
-  icon,
-  href,
-}: {
-  children: ReactNode
-  variant?: Variant
-  message?: string
-  source: string
-  size?: 'md' | 'lg'
-  className?: string
-  icon?: ReactNode
-  /** Quando informado, o botão vai para este link em vez do WhatsApp */
-  href?: string
-}) {
-  return (
-    <a
-      href={href ?? getWhatsAppLink(message) ?? '/#contato'}
-      target={!href && getWhatsAppLink(message) ? '_blank' : undefined}
-      rel={!href && getWhatsAppLink(message) ? 'noopener noreferrer' : undefined}
-      onClick={() => trackLead(source)}
-      className={`${ctaClass(variant, size)} ${className}`}
-    >
-      {children}
-      {icon}
-    </a>
-  )
 }
 
 export function SectionTitle({

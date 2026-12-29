@@ -8,6 +8,9 @@ import { trackLead } from '../lib/tracking'
 
 const uses = ['Faculdade', 'Curso técnico', 'Concursos', 'Emprego', 'Promoção']
 
+const mainButton =
+  'group relative mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-navy px-4 py-4 text-[15px] sm:mt-6 sm:px-6 sm:py-5 sm:text-base font-extrabold uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-navy-800'
+
 export function Offer() {
   const { settings, institutionReady } = useSiteSettings()
   const { courses } = usePresell()
@@ -99,13 +102,15 @@ export function Offer() {
                   ? 'Preencha seus dados, escolha a forma de pagamento e envie o comprovante. A equipe confere e libera o seu acesso.'
                   : 'Deixe seu nome e WhatsApp. A equipe explica os requisitos, os valores e como começar.'}
               </p>
-              <Link
-                to={medio?.checkoutAvailable ? `/matricula/${medio.slug}` : '/cursos/ensino-medio'}
-                onClick={() => trackLead('pagar-prova')}
-                className="group relative mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-navy px-4 py-4 text-[15px] sm:mt-6 sm:px-6 sm:py-5 sm:text-base font-extrabold uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-navy-800"
-              >
-                {medio?.checkoutAvailable ? 'Quero me matricular' : 'Conhecer o Ensino Médio'} <ArrowRight className="h-5 w-5 text-sun transition group-hover:translate-x-1" />
-              </Link>
+              {medio?.checkoutAvailable ? (
+                <Link to={`/matricula/${medio.slug}`} onClick={() => trackLead('pagar-prova')} className={mainButton}>
+                  Quero me matricular <ArrowRight className="h-5 w-5 text-sun transition group-hover:translate-x-1" />
+                </Link>
+              ) : (
+                <button type="button" onClick={() => openLead({ stage: 'Ensino Médio', courseSlug: 'ensino-medio', source: 'oferta-medio' })} className={mainButton}>
+                  Quero orientação <ArrowRight className="h-5 w-5 text-sun transition group-hover:translate-x-1" />
+                </button>
+              )}
             </div>
           </div>
           {/* Opção 2: não se sente pronto */}
