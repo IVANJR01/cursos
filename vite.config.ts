@@ -28,7 +28,9 @@ export default defineConfig(({ mode }) => {
       {
         name: 'site-url',
         transformIndexHtml(html) {
-          return html.replaceAll(fallbackSite, site)
+          // A logo vai dentro do HTML para aparecer na hora, sem esperar outro arquivo.
+          const logo = readFileSync(resolve('src/assets/logo-3m-cursos.webp')).toString('base64')
+          return html.replaceAll(fallbackSite, site).replace('__LOGO__', `data:image/webp;base64,${logo}`)
         },
         closeBundle() {
           for (const file of ['robots.txt', 'sitemap.xml']) {
