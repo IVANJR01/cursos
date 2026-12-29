@@ -72,9 +72,13 @@ export function stageFor(situacao: Situacao | undefined): ExpressStage | '' {
   return ''
 }
 
-/** Só quem já terminou o Fundamental e é maior de idade segue para a matrícula do Médio. */
-export function canGoToCheckout(a: Answers): boolean {
-  return a.idade === 'maior' && stageFor(a.situacao) === 'Ensino Médio'
+/** A Preparação EJA também cobre as provas do Fundamental (confirmado pelo dono do curso em 29/12/2026). */
+export const PREP_COVERS_FUNDAMENTAL: boolean = true
+
+/** Maior de idade segue para a matrícula. Sem o Fundamental completo, só se o curso cobrir essa etapa. */
+export function canGoToCheckout(a: Answers, coversFundamental = PREP_COVERS_FUNDAMENTAL): boolean {
+  if (a.idade !== 'maior' || !a.situacao) return false
+  return coversFundamental || stageFor(a.situacao) === 'Ensino Médio'
 }
 
 /** Aparece no Painel, na origem do contato (limite de 40 letras no banco). */

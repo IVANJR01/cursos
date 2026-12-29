@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { pendingEnrollmentPath } from '../../lib/pendingEnrollment'
 import { supabase } from '../../lib/supabase'
 import { STATUS_LABEL, StudentShell } from './StudentShell'
 
@@ -48,8 +49,8 @@ export function StudentHome() {
       {error && <p className="text-sm text-navy/70">{error}</p>}
       {!error && rows.length === 0 && (
         <div className="rounded-3xl bg-white p-6 shadow-card">
-          <p className="text-navy/70">Você ainda não tem matrícula. Veja os cursos publicados e peça orientação.</p>
-          <Link to="/cursos" className="btn-primary mt-4">Ver cursos</Link>
+          <p className="text-navy/70">Você ainda não tem matrícula.</p>
+          <Link to={pendingEnrollmentPath() ?? '/comecar'} className="btn-primary mt-4">Fazer minha matrícula</Link>
         </div>
       )}
       {featured && rows[0] && (
@@ -72,8 +73,13 @@ export function StudentHome() {
             {row.display_status !== 'awaiting_payment' && row.display_status !== 'cancelled' && (
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link to={`/aluno/cursos/${row.enrollment_id}`} className={shortcut}>Aulas</Link>
-                <Link to="/aluno/prova" className={shortcut}>Prova</Link>
-                <Link to="/aluno/certificado" className={shortcut}>Certificado</Link>
+                {/* O preparatório não tem prova nem certificado próprios: a prova é do Inep. */}
+                {row.course_slug !== 'preparatorio-encceja' && (
+                  <>
+                    <Link to="/aluno/prova" className={shortcut}>Prova</Link>
+                    <Link to="/aluno/certificado" className={shortcut}>Certificado</Link>
+                  </>
+                )}
               </div>
             )}
           </li>

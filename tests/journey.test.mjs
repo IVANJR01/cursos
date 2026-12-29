@@ -2,12 +2,16 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { OBJETIVOS, PREPAROS, RECEIOS, canGoToCheckout, furthestStep, journeySource, journeyWhatsAppMessage, stageFor } from '../src/lib/journey.ts'
 
-test('only adults who finished Fundamental reach the checkout', () => {
-  assert.equal(canGoToCheckout({ situacao: 'medio', idade: 'maior' }), true)
-  assert.equal(canGoToCheckout({ situacao: 'medio-incompleto', idade: 'maior' }), true)
-  assert.equal(canGoToCheckout({ situacao: 'fundamental', idade: 'maior' }), false)
-  assert.equal(canGoToCheckout({ situacao: 'nao-sei', idade: 'maior' }), false)
-  assert.equal(canGoToCheckout({ situacao: 'medio', idade: 'menor' }), false)
+test('only adults reach the checkout, and Fundamental only when the course covers it', () => {
+  for (const covers of [true, false]) {
+    assert.equal(canGoToCheckout({ situacao: 'medio', idade: 'maior' }, covers), true)
+    assert.equal(canGoToCheckout({ situacao: 'medio-incompleto', idade: 'maior' }, covers), true)
+    assert.equal(canGoToCheckout({ situacao: 'fundamental', idade: 'maior' }, covers), covers)
+    assert.equal(canGoToCheckout({ situacao: 'nao-sei', idade: 'maior' }, covers), covers)
+    assert.equal(canGoToCheckout({ situacao: 'fundamental', idade: 'menor' }, covers), false)
+    assert.equal(canGoToCheckout({ situacao: 'medio', idade: 'menor' }, covers), false)
+  }
+  assert.equal(canGoToCheckout({ idade: 'maior' }, true), false)
   assert.equal(stageFor('nao-sei'), '')
 })
 
