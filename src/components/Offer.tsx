@@ -1,21 +1,13 @@
-import { ArrowRight, BadgeCheck, FileSearch, LifeBuoy, ShieldCheck, Zap } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { usePresell } from '../catalog/PresellContext'
+import { BadgeCheck, FileSearch, LifeBuoy, ShieldCheck } from 'lucide-react'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
 import { OFERTA_MEDIO } from '../config/site'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
-import { trackLead } from '../lib/tracking'
 
 const uses = ['Faculdade', 'Curso técnico', 'Concursos', 'Emprego', 'Promoção']
 
-const mainButton =
-  'group relative mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-navy px-4 py-4 text-[15px] sm:mt-6 sm:px-6 sm:py-5 sm:text-base font-extrabold uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-navy-800'
-
 export function Offer() {
   const { settings, institutionReady } = useSiteSettings()
-  const { courses } = usePresell()
   const { openLead } = useExpressLead()
-  const medio = courses.find((course) => course.stage === 'medio')
   return (
     <section id="ensino-medio-online" className="relative overflow-hidden bg-navy py-14 sm:py-28">
       <div className="absolute inset-0 grid-bg" aria-hidden />
@@ -89,31 +81,6 @@ export function Offer() {
         </div>
 
         <div className="reveal mx-auto mt-3 flex max-w-5xl flex-col items-center gap-3 sm:mt-6 sm:gap-5">
-          <div className="w-full max-w-4xl">
-            {/* Opção 1: pagar e fazer a prova */}
-            <div className="relative overflow-hidden rounded-3xl bg-sun p-5 sm:rounded-[32px] text-navy shadow-glow sm:p-9">
-              <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/40 blur-2xl" aria-hidden />
-              <span className="relative inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-sun">
-                <Zap className="h-3.5 w-3.5" /> {medio?.checkoutAvailable ? 'Matrícula aberta' : 'Comece por aqui'}
-              </span>
-              <h3 className="relative mt-3 text-xl font-extrabold leading-tight sm:mt-4 sm:text-3xl">{medio?.checkoutAvailable ? 'Faça sua matrícula agora!' : 'Dê o primeiro passo agora!'}</h3>
-              <p className="relative mt-2 text-[15px] font-medium text-navy/75">
-                {medio?.checkoutAvailable
-                  ? 'Preencha seus dados, escolha a forma de pagamento e envie o comprovante. A equipe confere e libera o seu acesso.'
-                  : 'Deixe seu nome e WhatsApp. A equipe explica os requisitos, os valores e como começar.'}
-              </p>
-              {medio?.checkoutAvailable ? (
-                <Link to={`/matricula/${medio.slug}`} onClick={() => trackLead('pagar-prova')} className={mainButton}>
-                  Quero me matricular <ArrowRight className="h-5 w-5 text-sun transition group-hover:translate-x-1" />
-                </Link>
-              ) : (
-                <button type="button" onClick={() => openLead({ stage: 'Ensino Médio', courseSlug: 'ensino-medio', source: 'oferta-medio' })} className={mainButton}>
-                  Quero orientação <ArrowRight className="h-5 w-5 text-sun transition group-hover:translate-x-1" />
-                </button>
-              )}
-            </div>
-          </div>
-          {/* Opção 2: não se sente pronto */}
           <button
             type="button"
             onClick={() => openLead({ stage: 'Ensino Médio', courseSlug: 'ensino-medio', source: 'apoio-prova' })}
