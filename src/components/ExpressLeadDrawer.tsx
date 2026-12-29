@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { X } from 'lucide-react'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
+import { LeadNextStep } from './LeadNextStep'
 import { EXPRESS_STAGES, courseSlugFromStage, expressLeadWhatsAppMessage, type ExpressStage } from '../lib/conversion'
 import { saveLead } from '../lib/leads'
 import { trackLead } from '../lib/tracking'
@@ -97,6 +98,7 @@ export function ExpressLeadDrawer() {
 
         {done ? (
           <div className="mt-4 space-y-4" role="status">
+            <LeadNextStep nome={nome} telefone={telefone} onGo={closeLead} />
             {waLink ? (
               <>
                 <p className="text-sm text-navy/75">Seu contato foi salvo. Você pode seguir a conversa no WhatsApp.</p>
@@ -104,7 +106,7 @@ export function ExpressLeadDrawer() {
                   href={waLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-primary w-full"
+                  className="btn-dark w-full"
                 >
                   Continuar no WhatsApp
                 </a>

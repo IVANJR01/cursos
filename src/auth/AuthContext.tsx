@@ -40,6 +40,13 @@ async function loadProfile(userId: string): Promise<Profile | null> {
   return (data as Profile | null) ?? null
 }
 
+function signUpErrorMessage(code: string | undefined) {
+  if (code === 'user_already_exists' || code === 'email_exists') return 'Este e-mail já tem conta. Toque em "Já tenho conta" e entre com a sua senha.'
+  if (code === 'weak_password') return 'Escolha uma senha mais forte, com pelo menos 8 letras e números.'
+  if (code === 'email_address_invalid') return 'Confira o e-mail. Parece que ele não existe.'
+  return 'Não foi possível criar a conta agora. Tente de novo em instantes.'
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
@@ -100,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           password,
           options: { data: { full_name: fullName }, emailRedirectTo: `${siteUrl()}/entrar` },
         })
-        if (error) return { error: error.message, needsConfirmation: false }
+        if (error) return { error: signUpErrorMessage(error.code), needsConfirmation: false }
         return { error: null, needsConfirmation: !data.session }
       },
       async signOut() {

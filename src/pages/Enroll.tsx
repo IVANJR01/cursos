@@ -9,6 +9,7 @@ import { checkoutDisplayOpen, checkoutUnlocked, formatOfferPrice } from '../lib/
 import { checkoutHelpWhatsAppMessage, checkoutWhatsAppPayMessage, enrollmentFollowUpWhatsAppMessage, shortEnrollmentId, stageFromSlug } from '../lib/conversion'
 import { loadAnswers } from '../lib/journey'
 import { storedLeadId } from '../lib/leads'
+import { forgetEnrollment, rememberEnrollment } from '../lib/pendingEnrollment'
 import { parseCheckoutMethods, type CheckoutPaymentMethod } from '../lib/paymentMethods'
 import { safeCheckoutUrl } from '../lib/safeContent'
 import { supabase } from '../lib/supabase'
@@ -150,6 +151,7 @@ export function Enroll() {
   const [enrollmentId, setEnrollmentId] = useState('')
   const [alreadyPaid, setAlreadyPaid] = useState(false)
   const [accepted, setAccepted] = useState(false)
+  const [startAfterSignUp, setStartAfterSignUp] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [openedExternal, setOpenedExternal] = useState('')
@@ -226,9 +228,28 @@ export function Enroll() {
     if (!supabase || !session || !courseId || !checkoutOpen || enrollmentId) return
     void supabase.from('enrollments').select('id, status').eq('course_id', courseId).maybeSingle().then(({ data }) => {
       setAlreadyPaid(data?.status === 'ativa' || data?.status === 'concluida')
-      if (data?.id) setEnrollmentId(data.id)
+      if (!data?.id) return
+      forgetEnrollment()
+      setEnrollmentId(data.id)
     })
   }, [session, courseId, checkoutOpen, enrollmentId])
+
+  // Quem volta do pagamento fica nesta tela até a confirmação chegar, sem precisar atualizar a página.
+  const retorno = params.get('retorno')
+  const waitingPayment = byStripe && Boolean(enrollmentId) && !alreadyPaid && (retorno === 'sucesso' || retorno === 'pendente')
+  useEffect(() => {
+    const client = supabase
+    if (!client || !waitingPayment) return
+    let tries = 0
+    const timer = window.setInterval(() => {
+      tries += 1
+      if (tries >= 75) window.clearInterval(timer)
+      void client.from('enrollments').select('status').eq('id', enrollmentId).maybeSingle().then(({ data }) => {
+        if (data?.status === 'ativa' || data?.status === 'concluida') setAlreadyPaid(true)
+      })
+    }, 4000)
+    return () => window.clearInterval(timer)
+  }, [waitingPayment, enrollmentId])
 
   const start = async () => {
     if (!supabase || !profile || !session || !courseId) return
@@ -276,11 +297,20 @@ export function Enroll() {
       lockCheckout()
       return
     }
+    forgetEnrollment()
     setEnrollmentId(data.enrollment_id)
     setPriceCents(price)
     setMethods(nextMethods)
     setCheckoutOpen(true)
   }
+
+  // Conta criada com os termos já aceitos: segue sozinho para o pagamento.
+  useEffect(() => {
+    if (!startAfterSignUp || !session || profile?.id !== session.user.id || !courseId) return
+    setStartAfterSignUp(false)
+    void start()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startAfterSignUp, session, profile, courseId])
 
   const payMercadoPago = async () => {
     if (!supabase || !enrollmentId) return
@@ -394,9 +424,23 @@ export function Enroll() {
 
   const helpWa = getWhatsAppLink(checkoutHelpWhatsAppMessage(courseTitle || 'o curso', priceCents))
   const followWa = enrollmentId ? getWhatsAppLink(enrollmentFollowUpWhatsAppMessage(courseTitle || 'o curso', enrollmentId)) : null
-  const retorno = params.get('retorno')
   const awaitingExternal = Boolean(openedExternal || (retorno && retorno !== 'cancelado' && retorno !== 'falha'))
   const stage = stageFromSlug(slug)
+
+  const terms = (
+    <>
+      <p className="text-sm text-navy/75">{byStripe ? 'Este curso prepara para o Encceja e não inclui certificado. A prova é do Inep, e a inscrição é feita por você no site oficial.' : 'O certificado é emitido pela instituição de ensino, depois da sua aprovação.'}</p>
+      <label className="flex items-start gap-2 text-sm text-navy/80">
+        <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+        <span>
+          Li e aceito os{' '}
+          <a href="/termos" target="_blank" rel="noopener noreferrer" className="font-semibold text-electric">Termos</a>
+          {' '}e a{' '}
+          <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="font-semibold text-electric">Privacidade</a>.
+        </span>
+      </label>
+    </>
+  )
 
   const summary = useMemo(() => (
     <aside className="rounded-2xl bg-white p-4 shadow-card lg:sticky lg:top-24">
@@ -459,7 +503,7 @@ export function Enroll() {
 
             {loading && <div className="mt-6"><PaymentMethodsSkeleton /></div>}
 
-            {retorno && (
+            {retorno && !alreadyPaid && (
               <p className="mt-4 rounded-2xl bg-white p-4 text-sm text-navy/80 shadow-card">
                 {byStripe
                   ? retorno === 'cancelado'
@@ -515,9 +559,17 @@ export function Enroll() {
                     if (err) setError(err)
                     return
                   }
+                  if (!accepted) {
+                    setError('É preciso aceitar os Termos e a Política de Privacidade.')
+                    return
+                  }
+                  setBusy(true)
+                  rememberEnrollment(slug)
                   const result = await signUp(email, password, fullName)
+                  setBusy(false)
                   if (result.error) setError(result.error)
                   else if (result.needsConfirmation) setNeedsConfirmation(true)
+                  else setStartAfterSignUp(true)
                 }}
               >
                 <div className="flex gap-2">
@@ -535,25 +587,17 @@ export function Enroll() {
                 <label className="block text-sm font-semibold text-navy">Senha
                   <input type="password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={authMode === 'criar' ? 'new-password' : 'current-password'} />
                 </label>
-                <button className="btn-primary w-full" type="submit">
-                  {authMode === 'criar' ? 'Criar minha conta' : 'Entrar'}
+                {authMode === 'criar' && terms}
+                <button className="btn-primary w-full disabled:opacity-60" type="submit" disabled={busy}>
+                  {busy ? 'Aguarde…' : authMode === 'criar' ? 'Criar conta e ir para o pagamento' : 'Entrar'}
                 </button>
               </form>
             )}
 
             {!loading && checkoutOpen && session && profile?.role === 'aluno' && !enrollmentId && !needsConfirmation && (
               <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 shadow-card">
-                <p className="text-sm text-navy/75">Conta conectada. Aceite os termos para iniciar a matrícula de {courseTitle}.</p>
-                <p className="text-sm text-navy/75">{byStripe ? 'Este curso prepara para o Encceja e não inclui certificado. A prova é do Inep, e a inscrição é feita por você no site oficial.' : 'O certificado é emitido pela instituição de ensino, depois da sua aprovação.'}</p>
-                <label className="flex items-start gap-2 text-sm text-navy/80">
-                  <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
-                  <span>
-                    Li e aceito os{' '}
-                    <a href="/termos" target="_blank" rel="noopener noreferrer" className="font-semibold text-electric">Termos</a>
-                    {' '}e a{' '}
-                    <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="font-semibold text-electric">Privacidade</a>.
-                  </span>
-                </label>
+                <p className="text-sm text-navy/75">Aceite os termos para começar a matrícula de {courseTitle}.</p>
+                {terms}
                 <button type="button" disabled={busy} onClick={() => void start()} className="btn-dark">
                   Continuar para o pagamento
                 </button>
@@ -569,9 +613,10 @@ export function Enroll() {
 
             {!loading && checkoutOpen && session && enrollmentId && alreadyPaid && (
               <div className="mt-6 rounded-2xl bg-white p-5 shadow-card">
-                <p className="font-bold text-navy">Sua matrícula já está paga e liberada.</p>
-                <p className="mt-1 text-sm text-navy/75">Não é preciso pagar de novo.</p>
-                <Link to="/aluno" className="btn-dark mt-4">Ir para Minha Área do Aluno</Link>
+                <h2 className="text-xl font-extrabold text-navy">{retorno ? 'Pagamento confirmado. Seu acesso está liberado!' : 'Sua matrícula já está paga e liberada.'}</h2>
+                {!retorno && <p className="mt-1 text-sm text-navy/75">Não é preciso pagar de novo.</p>}
+                <Link to="/aluno" className="btn-primary mt-4 w-full">Entrar na minha área do aluno</Link>
+                {byStripe && <MaterialNotice />}
               </div>
             )}
 
@@ -682,9 +727,9 @@ export function Enroll() {
 
             {(proofSent || awaitingExternal) && enrollmentId && !alreadyPaid && (
               <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 shadow-card">
-                <h2 className="text-xl font-extrabold text-navy">Próximos passos</h2>
+                <h2 className="text-xl font-extrabold text-navy">{byStripe ? 'Aguardando a confirmação do pagamento' : 'Próximos passos'}</h2>
                 <p className="text-sm text-navy/75">
-                  {byStripe ? 'A confirmação é automática. No cartão costuma ser na hora.' : proofSent ? 'Comprovante enviado. O pagamento continua pendente até a conferência.' : 'Pagamento por link externo registrado como pendente. Voltar do link não aprova a matrícula.'}
+                  {byStripe ? 'Esta tela muda sozinha quando o pagamento for confirmado. No cartão costuma ser na hora.' : proofSent ? 'Comprovante enviado. O pagamento continua pendente até a conferência.' : 'Pagamento por link externo registrado como pendente. Voltar do link não aprova a matrícula.'}
                 </p>
                 {!byStripe && <ol className="space-y-2 text-sm text-navy">
                   <li>1. Pago/Enviado</li>

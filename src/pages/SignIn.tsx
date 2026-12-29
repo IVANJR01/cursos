@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { isStaff, useAuth } from '../auth/AuthContext'
+import { pendingEnrollmentPath } from '../lib/pendingEnrollment'
 import { PublicShell } from './PublicShell'
 
 type Area = 'aluno' | 'equipe'
@@ -23,11 +24,13 @@ export function SignIn({ area }: { area: Area }) {
   const goNext = () => {
     const from = (location.state as { from?: string } | null)?.from
     const home = HOME[area]
-    navigate(from === home || from?.startsWith(`${home}/`) ? from : home, { replace: true })
+    const pending = area === 'aluno' ? pendingEnrollmentPath() : null
+    navigate(from === home || from?.startsWith(`${home}/`) ? from : pending ?? home, { replace: true })
   }
 
   if (ready && session && profile && !busy) {
     const staff = isStaff(profile.role)
+    const pending = staff ? null : pendingEnrollmentPath()
     return (
       <PublicShell narrow title="Você já está conectado">
         <div className="space-y-4 rounded-3xl bg-white p-6 shadow-card">
@@ -35,7 +38,7 @@ export function SignIn({ area }: { area: Area }) {
             Conta: <strong className="break-words">{profile.email}</strong><br />
             Tipo: <strong>{staff ? 'equipe do site' : 'aluno'}</strong>
           </p>
-          <Link to={staff ? HOME.equipe : HOME.aluno} className="btn-primary w-full">{staff ? 'Ir para o painel da equipe' : 'Ir para minha área'}</Link>
+          <Link to={staff ? HOME.equipe : pending ?? HOME.aluno} className="btn-primary w-full">{staff ? 'Ir para o painel da equipe' : pending ? 'Continuar minha matrícula' : 'Ir para minha área'}</Link>
           <button type="button" className="btn-dark w-full" onClick={() => void signOut()}>Sair e usar outra conta</button>
         </div>
       </PublicShell>

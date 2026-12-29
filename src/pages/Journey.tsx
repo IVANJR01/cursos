@@ -87,7 +87,7 @@ function Result({ answers }: { answers: Answers }) {
   const checkout = canGoToCheckout(answers) && prep?.checkoutAvailable ? prep : undefined
   // Quem já decidiu se preparar vê só a oferta: menos texto antes do botão.
   const offerOnly = Boolean(checkout) && !examPath
-  const steps = examPath ? EXAM_STEPS : byStage.steps
+  const steps = examPath ? EXAM_STEPS : offerOnly ? [] : byStage.steps
   const showExamLink = answers.preparo !== 'preparar' && Boolean(stage)
   const wa = getWhatsAppLink(journeyWhatsAppMessage(answers))
   const objetivo = OBJETIVOS.find((x) => x.id === answers.objetivo)
@@ -100,7 +100,7 @@ function Result({ answers }: { answers: Answers }) {
         {objetivo && <p className="mt-2 text-base text-navy/70">Seu objetivo: <strong className="text-navy">{objetivo.frase}</strong>.</p>}
       </div>
 
-      {!offerOnly && (steps.length > 0 || showExamLink) && <ol className={`${card} space-y-4`}>
+      {(steps.length > 0 || showExamLink) && <ol className={`${card} space-y-4`}>
         {steps.map((text, i) => (
           <li key={text} className="flex gap-3 text-base leading-snug text-navy/80">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy text-sm font-extrabold text-sun">{i + 1}</span>

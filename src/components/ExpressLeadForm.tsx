@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { EXPRESS_STAGES, courseSlugFromStage, expressLeadWhatsAppMessage, type ExpressStage } from '../lib/conversion'
 import { saveLead } from '../lib/leads'
+import { LeadNextStep } from './LeadNextStep'
 import { isValidWhatsApp, maskWhatsApp } from '../lib/validators'
 import { getWhatsAppLink, getWhatsAppNumber } from '../lib/whatsapp'
 
@@ -58,10 +59,11 @@ export function ExpressLeadForm({
     const wa = getWhatsAppNumber() ? getWhatsAppLink(expressLeadWhatsAppMessage(nome, etapa || 'a etapa escolhida')) : null
     return (
       <div role="status" className="space-y-3">
+        {source !== 'checkout-bloqueado' && <LeadNextStep nome={nome} telefone={telefone} />}
         {wa ? (
           <>
             <p className="text-sm text-navy/75">Seu contato foi salvo. Você pode seguir a conversa no WhatsApp.</p>
-            <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-dark w-full">
               Continuar no WhatsApp
             </a>
           </>
