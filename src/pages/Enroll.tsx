@@ -15,6 +15,7 @@ import { supabase } from '../lib/supabase'
 import { captureUtms } from '../lib/utm'
 import { getWhatsAppLink } from '../lib/whatsapp'
 import { Logo } from '../components/Header'
+import { InstallmentTable } from '../components/InstallmentTable'
 import { MaterialNotice, StripePayment } from '../components/StripePayment'
 import { CookieBanner } from '../components/Overlays'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
@@ -594,15 +595,14 @@ export function Enroll() {
                   }
                   if (byStripe && method.method_type === 'mercadopago_api') {
                     if (payWay !== 'parcelado') return null
-                    const free = Number(method.public_config.interest_free ?? 0)
                     return (
                       <div key="parcelar" className="rounded-2xl bg-white p-4 shadow-card sm:p-6">
                         <p className="text-sm text-navy/70">{courseTitle}</p>
                         <p className="text-3xl font-extrabold text-navy">{priceLabel}</p>
                         <p className="mt-1 font-bold text-navy">em até {method.max_installments ?? 12}x no cartão de crédito</p>
-                        <p className="mt-1 text-sm text-navy/70">{free > 1 ? `Até ${free}x sem juros. Acima disso, com juros.` : 'Parcelas com juros. Você vê o valor de cada uma antes de confirmar.'}</p>
+                        <InstallmentTable priceCents={priceCents} interestFree={Number(method.public_config.interest_free ?? 0)} />
                         <button type="button" disabled={busy} onClick={() => void payMercadoPago()} className="btn-primary mt-4 w-full disabled:opacity-60">
-                          {busy ? 'Aguarde…' : 'Escolher as parcelas'}
+                          {busy ? 'Aguarde…' : 'Continuar para o cartão'}
                         </button>
                         <MaterialNotice />
                         <p className="mt-1 text-center text-xs text-navy/70">Você paga na página do Mercado Pago. A confirmação é automática.</p>

@@ -1,6 +1,6 @@
 import { corsHeaders } from '../_shared/cors.ts'
 import { serviceClient, userClient } from '../_shared/admin.ts'
-import { interestFree, keyKind, preferenceParams } from '../_shared/mercadopago.ts'
+import { installmentPlan, interestFree, keyKind, preferenceParams } from '../_shared/mercadopago.ts'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -12,6 +12,23 @@ function json(body: unknown, status = 200) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   const accessToken = (Deno.env.get('MP_ACCESS_TOKEN') ?? '').trim()
+  // Tabela pública de parcelas do preparatório, com o preço que está valendo no banco.
+  if (req.method === 'GET' && new URL(req.url).searchParams.has('parcelas')) {
+    const { data: offer } = await serviceClient()
+      .from('offers')
+      .select('price_cents, courses!inner(is_exam_prep, published)')
+      .eq('active', true)
+      .eq('courses.is_exam_prep', true)
+      .eq('courses.published', true)
+      .limit(1)
+      .maybeSingle()
+    const cents = offer?.price_cents ?? 0
+    if (!accessToken || cents <= 0) return json({ price_cents: cents, installments: [] })
+    const costs = await fetch(`https://api.mercadopago.com/v1/payment_methods/installments?amount=${cents / 100}&payment_method_id=visa`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+    return json({ price_cents: cents, installments: costs.ok ? installmentPlan(await costs.json().catch(() => null)) : [] })
+  }
   // Só para conferir a configuração sem entrar na conta: a chave funciona? quantas parcelas saem sem juros?
   if (req.method === 'GET') {
     const key = keyKind(accessToken)
