@@ -12,6 +12,17 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/',
     define: { __VERCEL_PREVIEW__: JSON.stringify(process.env.VERCEL_ENV === 'preview') },
+    build: {
+      rollupOptions: {
+        output: {
+          // Bibliotecas em arquivos próprios: mudar o site não obriga o visitante a baixá-las de novo.
+          manualChunks: {
+            react: ['react', 'react-dom', 'react-router-dom'],
+            supabase: ['@supabase/supabase-js'],
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       {

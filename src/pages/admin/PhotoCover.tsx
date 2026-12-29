@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'rea
 import { outline } from './ui'
 
 type Box = { x: number; y: number; w: number; h: number }
-const MAX_WIDTH = 1080
-const MAX_HEIGHT = 2400
+// Na página a foto aparece com até 300 px de largura; 720 já fica nítido e pesa bem menos.
+const MAX_WIDTH = 720
+const MAX_HEIGHT = 1600
 
 const between = (a: { x: number; y: number }, b: { x: number; y: number }): Box => ({
   x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y),
@@ -56,7 +57,7 @@ export function PhotoCover({ file, onReady, onError }: { file: File; onReady: (g
     onReady(() => {
       paint(boxes)
       return new Promise((resolve) => {
-        if (canvas.current) canvas.current.toBlob(resolve, 'image/jpeg', 0.88)
+        if (canvas.current) canvas.current.toBlob(resolve, 'image/jpeg', 0.8)
         else resolve(null)
       })
     })

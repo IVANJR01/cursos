@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fontes no próprio site: evita esperar outro servidor para mostrar o texto. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/inter.woff2') format('woff2'); }
+@font-face { font-family: 'Sora'; font-style: normal; font-weight: 100 800; font-display: swap; src: url('./assets/fonts/sora.woff2') format('woff2'); }
+
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 80px; overflow-x: hidden; }
   body { @apply bg-white font-sans text-navy antialiased; overflow-x: hidden; }
@@ -37,7 +41,7 @@
   }
 }
 
-.reveal { opacity: .45; transform: translateY(16px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+.reveal { opacity: .45; transform: translateY(16px); transition: opacity .35s ease, transform .35s cubic-bezier(.2,.7,.2,1); }
 .reveal.is-visible { opacity: 1; transform: none; }
 
 @keyframes skeleton { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
