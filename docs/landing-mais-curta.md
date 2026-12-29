@@ -12,4 +12,4 @@ Ordem: abertura, depoimentos (só com itens publicados no painel), etapas, como 
 
 No celular, etapas, passos e opções do formulário ficam lado a lado (pedido de 28/12, 21h54).
 
-Mensagens de um aluno (`SocialProof`) ficam depois da faixa de confiança, sem nome nem certificado. O responsável pelo site confirmou a autorização do aluno em 28/12/2026.
+As fotos publicadas no painel (`SocialProof`) ficam depois da faixa de confiança.
