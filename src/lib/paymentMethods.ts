@@ -1,6 +1,6 @@
 import { publicConfigHasSecretKeys, safeCheckoutUrl } from './safeContent'
 
-export const PAYMENT_METHOD_TYPES = ['pix_manual', 'external_link', 'mercadopago_api', 'whatsapp_manual'] as const
+export const PAYMENT_METHOD_TYPES = ['pix_manual', 'external_link', 'mercadopago_api', 'whatsapp_manual', 'stripe_checkout'] as const
 export type PaymentMethodType = (typeof PAYMENT_METHOD_TYPES)[number]
 
 export const EXTERNAL_PROVIDERS = [
@@ -89,5 +89,6 @@ export function methodTypeLabel(type: PaymentMethodType) {
   if (type === 'pix_manual') return 'Pix'
   if (type === 'external_link') return 'Link de pagamento'
   if (type === 'mercadopago_api') return 'Mercado Pago automático'
+  if (type === 'stripe_checkout') return 'Stripe automática'
   return 'WhatsApp'
 }

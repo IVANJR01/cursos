@@ -110,13 +110,13 @@ function proofExt(file: File) {
   return 'img'
 }
 
-function CheckoutSteps({ step }: { step: number }) {
+function CheckoutSteps({ step, last }: { step: number; last: string }) {
   return (
     <ol className="mt-5 flex items-center gap-2">
-      {['Dados', 'Pagamento', 'Comprovante'].map((label, i) => {
+      {['Dados', 'Pagamento', last].map((label, i) => {
         const n = i + 1
         return (
-          <li key={label} aria-current={n === step ? 'step' : undefined} className={`flex items-center gap-2 ${i < 2 ? 'flex-1' : ''}`}>
+          <li key={label} aria-current={n === step ? 'step' : undefined} className={`flex items-center gap-2 ${i < 2 ? 'min-w-0 flex-1' : ''}`}>
             <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${n < step ? 'bg-electric text-white' : n === step ? 'bg-navy text-sun' : 'bg-navy/10 text-navy/60'}`}>
               {n < step ? <Check className="h-4 w-4" aria-label="Concluído" /> : n}
             </span>
@@ -158,7 +158,8 @@ export function Enroll() {
   const [summaryOpen, setSummaryOpen] = useState(false)
 
   const priceLabel = formatOfferPrice(priceCents)
-  const step = proofSent || openedExternal ? 3 : enrollmentId ? 2 : 1
+  const byStripe = methods.some((method) => method.method_type === 'stripe_checkout')
+  const step = proofSent || openedExternal || (byStripe && enrollmentId && params.get('retorno') === 'sucesso') ? 3 : enrollmentId ? 2 : 1
   const locked = !checkoutOpen
 
   const lockCheckout = () => {
@@ -267,6 +268,22 @@ export function Enroll() {
     setPriceCents(price)
     setMethods(nextMethods)
     setCheckoutOpen(true)
+  }
+
+  const payStripe = async () => {
+    if (!supabase || !enrollmentId) return
+    setBusy(true)
+    setError('')
+    const { data, error: fnError } = await supabase.functions.invoke('create-stripe-checkout', {
+      body: { enrollment_id: enrollmentId },
+    })
+    const safe = fnError ? null : safeCheckoutUrl(String(data?.checkout_url ?? ''))
+    if (!safe) {
+      setBusy(false)
+      setError('Não foi possível abrir o pagamento. Se você já pagou, aguarde a confirmação em Meus pagamentos.')
+      return
+    }
+    window.location.href = safe
   }
 
   const payMercadoPago = async () => {
@@ -382,7 +399,7 @@ export function Enroll() {
   const helpWa = getWhatsAppLink(checkoutHelpWhatsAppMessage(courseTitle || 'o curso', priceCents))
   const followWa = enrollmentId ? getWhatsAppLink(enrollmentFollowUpWhatsAppMessage(courseTitle || 'o curso', enrollmentId)) : null
   const retorno = params.get('retorno')
-  const awaitingExternal = Boolean(openedExternal || retorno)
+  const awaitingExternal = Boolean(openedExternal || (retorno && retorno !== 'cancelado'))
   const stage = stageFromSlug(slug)
 
   const summary = useMemo(() => (
@@ -394,10 +411,10 @@ export function Enroll() {
       <ol className="mt-4 space-y-2 text-sm text-navy/75">
         <li className={step >= 1 ? 'font-bold text-navy' : ''}>1. Seus dados</li>
         <li className={step >= 2 ? 'font-bold text-navy' : ''}>2. Pagamento</li>
-        <li className={step >= 3 ? 'font-bold text-navy' : ''}>3. Comprovante e próximo passo</li>
+        <li className={step >= 3 ? 'font-bold text-navy' : ''}>3. {byStripe ? 'Confirmação' : 'Comprovante e próximo passo'}</li>
       </ol>
     </aside>
-  ), [checkoutOpen, courseTitle, priceLabel, step])
+  ), [byStripe, checkoutOpen, courseTitle, priceLabel, step])
 
   return (
     <div className="min-h-screen bg-mist">
@@ -433,15 +450,19 @@ export function Enroll() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <section>
+          <section className="min-w-0">
             <h1 className="font-extrabold text-navy">Matrícula</h1>
-            <CheckoutSteps step={step} />
+            <CheckoutSteps step={step} last={byStripe ? 'Pronto' : 'Comprovante'} />
 
             {loading && <div className="mt-6"><PaymentMethodsSkeleton /></div>}
 
             {retorno && (
               <p className="mt-4 rounded-2xl bg-white p-4 text-sm text-navy/80 shadow-card">
-                Retorno do pagamento: {retorno}. Voltar deste endereço não aprova a matrícula. A confirmação depende da conferência da equipe.
+                {byStripe
+                  ? retorno === 'cancelado'
+                    ? 'Você saiu sem pagar. Nada foi cobrado. Quando quiser, é só tentar de novo.'
+                    : 'Recebemos seu retorno. Assim que a Stripe confirmar o pagamento, a matrícula é liberada sozinha.'
+                  : `Retorno do pagamento: ${retorno}. Voltar deste endereço não aprova a matrícula. A confirmação depende da conferência da equipe.`}
               </p>
             )}
             {retorno && enrollmentId && !proofSent && methods.some((method) => method.method_type === 'external_link') && (
@@ -518,7 +539,7 @@ export function Enroll() {
             {!loading && checkoutOpen && session && profile?.role === 'aluno' && !enrollmentId && !needsConfirmation && (
               <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 shadow-card">
                 <p className="text-sm text-navy/75">Conta conectada. Aceite os termos para iniciar a matrícula de {courseTitle}.</p>
-                <p className="text-sm text-navy/75">O certificado é emitido pela instituição de ensino, depois da sua aprovação.</p>
+                <p className="text-sm text-navy/75">{byStripe ? 'Este curso prepara para o Encceja e não inclui certificado. A prova é do Inep, e a inscrição é feita por você no site oficial.' : 'O certificado é emitido pela instituição de ensino, depois da sua aprovação.'}</p>
                 <label className="flex items-start gap-2 text-sm text-navy/80">
                   <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
                   <span>
@@ -541,7 +562,7 @@ export function Enroll() {
               </div>
             )}
 
-            {!loading && checkoutOpen && enrollmentId && priceLabel && methods.length > 0 && !proofSent && (
+            {!loading && checkoutOpen && enrollmentId && priceLabel && methods.length > 0 && !proofSent && !(byStripe && awaitingExternal) && (
               <div className="mt-6 space-y-4">
                 {methods.map((method) => {
                   const pixKey = String(method.public_config.pix_key ?? '')
@@ -557,6 +578,11 @@ export function Enroll() {
                     <div key={method.id ?? method.method_type} className="space-y-3 rounded-2xl bg-white p-4 shadow-card">
                       <p className="font-bold text-navy">{method.name}</p>
                       {method.instructions && <p className="text-sm text-navy/70">{method.instructions}</p>}
+                      {method.method_type === 'stripe_checkout' && (
+                        <button type="button" disabled={busy} onClick={() => void payStripe()} className="btn-primary w-full">
+                          {method.button_label || 'Pagar agora'}
+                        </button>
+                      )}
                       {method.method_type === 'mercadopago_api' && method.ready && (
                         <button type="button" disabled={busy} onClick={() => void payMercadoPago()} className="btn-touch rounded-2xl bg-electric px-5 font-bold text-white disabled:opacity-60">
                           {method.button_label || 'Pagar com Mercado Pago'}
@@ -609,14 +635,14 @@ export function Enroll() {
               <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 shadow-card">
                 <h2 className="text-xl font-extrabold text-navy">Próximos passos</h2>
                 <p className="text-sm text-navy/75">
-                  {proofSent ? 'Comprovante enviado. O pagamento continua pendente até a conferência.' : 'Pagamento por link externo registrado como pendente. Voltar do link não aprova a matrícula.'}
+                  {byStripe ? 'A confirmação é automática. No cartão costuma ser na hora.' : proofSent ? 'Comprovante enviado. O pagamento continua pendente até a conferência.' : 'Pagamento por link externo registrado como pendente. Voltar do link não aprova a matrícula.'}
                 </p>
-                <ol className="space-y-2 text-sm text-navy">
+                {!byStripe && <ol className="space-y-2 text-sm text-navy">
                   <li>1. Pago/Enviado</li>
                   <li>2. Conferência</li>
                   <li>3. Envio de documentos</li>
                   <li>4. Prova</li>
-                </ol>
+                </ol>}
                 <p className="text-sm font-semibold text-navy">Identificador: {shortEnrollmentId(enrollmentId)}</p>
                 <Link to="/aluno" className="btn-dark">Ir para Minha Área do Aluno</Link>
                 {followWa && (

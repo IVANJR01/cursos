@@ -56,6 +56,7 @@ before(async () => {
   const files = readdirSync(migrations).filter((file) => file.endsWith('.sql')).sort()
   for (const file of files) await db.exec(readFileSync(new URL(file, migrations), 'utf8'))
   // Executar de novo não pode falhar.
+  await db.exec(readFileSync(new URL('20261229130000_stripe_encceja.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261229010000_fotos_provas.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261228220000_certificado_anexo.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261228210000_correcoes_urgentes.sql', migrations), 'utf8'))
@@ -206,4 +207,61 @@ test('visitors only open proof photos that are published with consent', async ()
   assert.deepEqual(await seen('anon', null), [0, 0])
   await as('authenticated', admin, 'delete from public.proof_photos')
   assert.deepEqual(await seen('authenticated', admin), [0, 1])
+})
+
+test('Stripe sells only the exam prep course and confirms it from the server', async () => {
+  const prep = await one(`select id, published from public.courses where slug = 'preparatorio-encceja'`)
+  assert.equal(prep.published, false)
+  assert.equal((await one('select stripe_ready r from public.site_settings where id = 1')).r, false)
+  const status = async () => (await as('anon', null, `select public.checkout_status('preparatorio-encceja-oferta') r`)).r
+  await db.exec(`update public.offers set price_cents = 55000 where slug = 'preparatorio-encceja-oferta'`)
+  assert.equal((await status()).checkout_available, false)
+
+  await db.exec(`update public.courses set published = true where slug = 'preparatorio-encceja'; update public.site_settings set stripe_ready = true where id = 1`)
+  assert.equal((await status()).price_cents, 55000)
+  const methods = async (slug) => (await as('anon', null, 'select public.get_checkout_payment_methods((select id from public.courses where slug = $1)) r', [slug])).r.methods.map((m) => m.method_type)
+  assert.deepEqual(await methods('preparatorio-encceja'), ['stripe_checkout'])
+  assert.ok(!(await methods('ensino-medio')).includes('stripe_checkout'))
+
+  const student = await newUser('stripe@teste.local')
+  const { r: start } = await as('authenticated', student, `select public.start_enrollment('preparatorio-encceja') r`)
+  const enrollment = start.enrollment_id
+  const prepare = (uid, id = enrollment, role = 'service_role') => as(role, null, 'select public.prepare_stripe_payment($1, $2) r', [id, uid])
+  const apply = async (id, session, intent, result, amount, currency = 'brl') =>
+    (await as('service_role', null, 'select public.apply_stripe_payment($1, $2, $3, $4, $5, $6) r', [id, session, intent, result, amount, currency])).r
+  const paid = async (id) => (await one('select status from public.payments where id = $1', [id])).status
+
+  for (const role of ['anon', 'authenticated']) await assert.rejects(prepare(student, enrollment, role), /permission denied/)
+  await assert.rejects(as('authenticated', student, `select public.apply_stripe_payment($1, '', '', 'paid', 55000, 'brl')`, [enrollment]), /permission denied/)
+  await assert.rejects(prepare(admin), /Sem permissão/)
+  const medio = await newEnrollment('stripe-medio@teste.local')
+  await assert.rejects(prepare(medio.student, medio.enrollment), /Checkout indisponível/)
+
+  const first = (await prepare(student)).r
+  assert.equal(first.amount_cents, 55000)
+  assert.equal((await prepare(student)).r.payment_id, first.payment_id)
+
+  // Sessão vencida libera uma cobrança nova; o aviso atrasado dela não atrapalha.
+  assert.equal((await apply(first.payment_id, 'cs_1', '', 'failed', 55000)).applied, true)
+  const second = (await prepare(student)).r
+  assert.notEqual(second.payment_id, first.payment_id)
+  assert.equal((await apply(first.payment_id, 'cs_1', '', 'pending', 55000)).reason, 'already_final')
+
+  assert.equal((await apply(second.payment_id, 'cs_2', 'pi_2', 'paid', 100)).reason, 'amount_mismatch')
+  assert.equal((await apply(second.payment_id, 'cs_2', 'pi_2', 'paid', 55000, 'usd')).reason, 'amount_mismatch')
+  assert.equal(await enrollmentStatus(enrollment), 'aguardando_pagamento')
+  assert.equal((await apply(second.payment_id, 'cs_2', 'pi_2', 'pending', 55000)).applied, true)
+  assert.equal((await apply(second.payment_id, 'cs_9', 'pi_9', 'paid', 55000)).reason, 'reference_mismatch')
+  assert.equal((await apply(second.payment_id, 'cs_2', 'pi_2', 'paid', 55000)).status, 'confirmado')
+  assert.equal(await enrollmentStatus(enrollment), 'ativa')
+  for (const late of ['paid', 'pending', 'failed']) assert.equal((await apply(second.payment_id, 'cs_2', 'pi_2', late, 55000)).reason, 'already_final')
+  await assert.rejects(prepare(student), /não aceita novo pagamento/)
+
+  assert.equal((await apply(second.payment_id, '', 'pi_2', 'refunded', 55000)).status, 'estornado')
+  assert.equal(await paid(second.payment_id), 'estornado')
+  assert.equal((await apply(second.payment_id, 'cs_2', 'pi_2', 'paid', 55000)).reason, 'already_final')
+  assert.equal(await enrollmentStatus(enrollment), 'ativa')
+
+  await db.query(`insert into storage.objects (bucket_id, name) values ('certificates', $1)`, [`${student}/${enrollment}/a.pdf`])
+  await assert.rejects(as('authenticated', admin, 'select public.admin_attach_certificate($1, $2, true)', [enrollment, `${student}/${enrollment}/a.pdf`]), /não emite certificado/)
 })

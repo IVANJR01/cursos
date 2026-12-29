@@ -9,6 +9,7 @@ const paymentProvider: Record<string, string> = {
   pix_manual: 'Pix',
   external_link: 'Link de pagamento',
   mercadopago: 'Mercado Pago',
+  stripe: 'Cartão ou Pix (Stripe)',
 }
 
 export function paymentStatusLabel(status: string, hasProof = true) {
