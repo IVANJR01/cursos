@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, FileSearch, LifeBuoy, ListChecks, ShieldCheck, Zap } from 'lucide-react'
+import { ArrowRight, BadgeCheck, FileSearch, LifeBuoy, ShieldCheck, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { usePresell } from '../catalog/PresellContext'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
@@ -124,12 +124,6 @@ export function Offer() {
           <p className="flex items-center gap-2 text-center text-xs text-white/70">
             <ShieldCheck className="h-4 w-4 shrink-0" />
             Requisitos: ter {OFERTA_MEDIO.idadeMinima} anos ou mais e o Ensino Fundamental concluído.
-          </p>
-          <p className="flex items-center gap-2 text-center text-xs text-white/70">
-            <ListChecks className="h-4 w-4 shrink-0" />
-            {institutionReady
-              ? 'O certificado depende das regras e da documentação exigidas pela instituição.'
-              : 'O certificado depende da aprovação e da documentação exigida pela instituição.'}
           </p>
         </div>
       </div>
