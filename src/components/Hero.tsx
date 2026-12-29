@@ -14,7 +14,7 @@ const badge = 'absolute z-10 hidden animate-float items-center gap-3 rounded-2xl
 
 function HeroVisual({ institutionReady }: { institutionReady: boolean }) {
   return (
-    <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+    <div className="relative mx-auto hidden w-full max-w-md lg:block lg:max-w-none">
       <div className="absolute -inset-6 rounded-[40px] bg-gradient-to-tr from-electric/40 via-transparent to-sun/30 blur-3xl" aria-hidden />
       <div className="relative py-4">
         <div className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10" aria-hidden />
@@ -48,7 +48,7 @@ export function Hero() {
     || 'Ensino Fundamental e Ensino Médio. Descubra as possibilidades para concluir sua trajetória escolar e conquistar novas oportunidades.'
 
   return (
-    <section id="topo" className="relative overflow-hidden bg-navy pb-20 pt-28 sm:pt-32 lg:pb-28 lg:pt-36">
+    <section id="topo" className="relative overflow-hidden bg-navy pb-12 pt-28 sm:pt-32 lg:pb-28 lg:pt-36">
       <div className="absolute inset-0 grid-bg" aria-hidden />
       <div className="absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-electric/25 blur-[120px]" aria-hidden />
       <div className="absolute -bottom-32 -right-20 h-80 w-80 rounded-full bg-sun/15 blur-[100px]" aria-hidden />
@@ -78,7 +78,7 @@ export function Hero() {
             {subheadline}
           </p>
 
-          <div className="order-last mt-8 grid gap-3 sm:grid-cols-2 lg:order-none">
+          <div className="mt-8 hidden gap-3 sm:grid-cols-2 lg:grid">
             {tiles.map(({ icon: Icon, t, d }) => (
               <a
                 key={t}

@@ -106,11 +106,11 @@ export function ContactForm({ onOpenPrivacy }: { onOpenPrivacy: () => void }) {
 
             <fieldset>
               <legend className="mb-2 block text-sm font-semibold text-navy">Etapa de interesse</legend>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-3 gap-2">
                 {(['Ensino Fundamental', 'Ensino Médio', 'Ainda não sei'] as const).map((op) => (
                   <label key={op} className="cursor-pointer">
                     <input type="radio" value={op} className="peer sr-only" {...register('etapa')} />
-                    <span className="flex h-full items-center justify-center rounded-2xl border border-navy/10 px-3 py-3.5 text-center text-sm font-semibold text-navy/70 transition peer-checked:border-electric peer-checked:bg-electric/5 peer-checked:text-electric peer-focus-visible:ring-4 peer-focus-visible:ring-electric/20">
+                    <span className="flex h-full items-center justify-center rounded-2xl border border-navy/10 px-1 py-3.5 text-center text-[11px] font-semibold leading-tight min-[360px]:text-[13px] sm:px-3 sm:text-sm text-navy/70 transition peer-checked:border-electric peer-checked:bg-electric/5 peer-checked:text-electric peer-focus-visible:ring-4 peer-focus-visible:ring-electric/20">
                       {op}
                     </span>
                   </label>

@@ -2,10 +2,10 @@ import { ClipboardCheck, FileUp, GraduationCap, Wallet } from 'lucide-react'
 import { SectionTitle } from './ui'
 
 const steps = [
-  { n: '01', icon: GraduationCap, t: 'Escolha a etapa', d: 'Informe se o interesse é Ensino Fundamental ou Ensino Médio e envie seus dados.' },
-  { n: '02', icon: Wallet, t: 'Pagamento e conferência', d: 'Você paga pelo meio combinado e envia o comprovante. A equipe confere antes de seguir.' },
-  { n: '03', icon: FileUp, t: 'Envio de documentos', d: 'Depois da conferência, os documentos pedidos são enviados na Área do Aluno.' },
-  { n: '04', icon: ClipboardCheck, t: 'Prova e certificado', d: 'A prova segue as regras da instituição responsável. O certificado depende da aprovação e é emitido por ela.' },
+  { n: '01', icon: GraduationCap, t: 'Escolha a etapa', d: 'Fundamental ou Médio. Depois, envie seus dados.' },
+  { n: '02', icon: Wallet, t: 'Pagamento e conferência', d: 'Pague pelo meio combinado e envie o comprovante. A equipe confere.' },
+  { n: '03', icon: FileUp, t: 'Envio de documentos', d: 'Envie os documentos pedidos pela Área do Aluno.' },
+  { n: '04', icon: ClipboardCheck, t: 'Prova e certificado', d: 'A instituição define as regras da prova e emite o certificado se você for aprovado.' },
 ]
 
 export function HowItWorks() {
@@ -14,18 +14,18 @@ export function HowItWorks() {
       <div className="container-x">
         <SectionTitle eyebrow="Passo a passo" title="Como funciona" subtitle="Simples, transparente e no seu ritmo." />
 
-        <ol className="relative grid gap-5 lg:grid-cols-4 lg:gap-6">
-          {/* linha conectora: vertical no celular, horizontal no computador */}
-          <div className="absolute bottom-8 left-[27px] top-8 w-[3px] rounded-full bg-gradient-to-b from-electric via-electric/60 to-sun lg:bottom-auto lg:left-[12%] lg:right-[12%] lg:top-[27px] lg:h-[3px] lg:w-auto lg:bg-gradient-to-r" aria-hidden />
+        <ol className="relative grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+          {/* linha conectora, só no computador */}
+          <div className="absolute left-[12%] right-[12%] top-[27px] hidden h-[3px] rounded-full bg-gradient-to-r from-electric via-electric/60 to-sun lg:block" aria-hidden />
           {steps.map(({ n, icon: Icon, t, d }, i) => (
-            <li key={n} className="reveal relative flex gap-5 lg:flex-col lg:items-center lg:text-center" style={{ transitionDelay: `${i * 100}ms` }}>
-              <span className="relative z-10 grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-navy font-display text-lg font-extrabold text-sun shadow-card ring-4 ring-mist">
+            <li key={n} className="reveal relative flex flex-col items-center text-center" style={{ transitionDelay: `${i * 100}ms` }}>
+              <span className="relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-navy font-display text-base font-extrabold text-sun shadow-card ring-4 ring-mist lg:h-14 lg:w-14 lg:text-lg">
                 {n}
               </span>
-              <div className="flex-1 rounded-2xl border border-navy/5 bg-white p-4 shadow-card sm:rounded-3xl sm:p-6 lg:mt-2 lg:w-full">
-                <Icon className="hidden h-6 w-6 text-electric sm:block lg:mx-auto" />
-                <h3 className="text-base sm:mt-3 sm:text-lg font-bold text-navy">{t}</h3>
-                <p className="mt-1 text-[15px] text-navy/60">{d}</p>
+              <div className="-mt-5 w-full flex-1 rounded-2xl border border-navy/5 bg-white px-3 pb-4 pt-7 shadow-card sm:rounded-3xl sm:px-6 sm:pb-6 lg:mt-2 lg:pt-6">
+                <Icon className="mx-auto h-6 w-6 text-electric" />
+                <h3 className="mt-2 text-[15px] font-bold leading-snug text-navy sm:mt-3 sm:text-lg">{t}</h3>
+                <p className="mt-1 text-[13px] leading-snug text-navy/60 sm:text-[15px]">{d}</p>
               </div>
             </li>
           ))}

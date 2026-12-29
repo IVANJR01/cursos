@@ -9,10 +9,6 @@ export function FAQ() {
   const [open, setOpen] = useState<number | null>(0)
   const faqs = [
     {
-      q: 'Como funciona a conclusão dos estudos?',
-      a: 'Você entra em contato, conta sua situação escolar e a equipe explica os requisitos. A avaliação e a certificação seguem as regras da instituição responsável.',
-    },
-    {
       q: 'Posso concluir o Ensino Fundamental?',
       a: 'Existem caminhos na Educação de Jovens e Adultos, conforme a legislação e a idade mínima. O seu caso é analisado no atendimento antes de qualquer etapa.',
     },
@@ -27,16 +23,8 @@ export function FAQ() {
       a: 'A lista depende da modalidade e da instituição. Ela é informada no atendimento.',
     },
     {
-      q: 'Como funciona o atendimento?',
-      a: 'O formulário registra o contato e, em seguida, você pode seguir a conversa pelo WhatsApp.',
-    },
-    {
       q: 'Como fico sabendo o valor?',
-      a: 'Quando o curso não mostra o preço no site, peça atendimento. A equipe informa o valor e as condições antes de qualquer pagamento.',
-    },
-    {
-      q: 'O pagamento libera a matrícula na hora?',
-      a: 'Pix e link de pagamento passam pela conferência da equipe. Voltar da página de pagamento não aprova a matrícula.',
+      a: 'Quando o curso não mostra o preço no site, peça atendimento. A equipe informa o valor e as condições antes de qualquer pagamento. Depois de pagar, a equipe confere e só então libera a matrícula.',
     },
     {
       q: 'Qual o prazo?',
