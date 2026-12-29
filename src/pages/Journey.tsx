@@ -94,7 +94,6 @@ function Result({ answers }: { answers: Answers }) {
   const examPath = answers.preparo !== 'preparar' && stage === 'Ensino Médio'
   const title = byStage.title
   const checkout = canGoToCheckout(answers) && prep?.checkoutAvailable ? prep : undefined
-  const pixPrice = checkout?.pixCents ? formatOfferPrice(checkout.pixCents) : null
   // Quem já decidiu se preparar vê só a oferta: menos texto antes do botão.
   const offerOnly = Boolean(checkout) && !examPath
   const steps = examPath ? EXAM_STEPS : byStage.steps
@@ -152,16 +151,8 @@ function Result({ answers }: { answers: Answers }) {
         ) : checkout ? (
           <>
             <p className="font-display text-2xl font-extrabold">{checkout.title}</p>
-            {pixPrice ? (
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                {[['Pix', pixPrice], ['Cartão até 12x', price]].map(([label, value]) => (
-                  <p key={label} className="rounded-2xl bg-white/10 px-3 py-3">
-                    <span className="block text-sm font-semibold text-white/80">{label}</span>
-                    <span className="block whitespace-nowrap font-display text-xl font-extrabold text-sun sm:text-3xl">{value}</span>
-                  </p>
-                ))}
-              </div>
-            ) : price && <p className="mt-1 font-display text-3xl font-extrabold text-sun">{price}</p>}
+            {price && <p className="mt-1 font-display text-3xl font-extrabold text-sun">{price} <span className="text-base font-bold text-white/80">à vista</span></p>}
+            <p className="text-base font-semibold text-white/80">ou em até 12x no cartão, com juros</p>
             <Link to={`/matricula/${checkout.slug}`} onClick={() => trackJourneyStep('ir-para-matricula')} className="btn-primary mt-4 w-full">
               {examPath ? 'Quero me preparar' : 'Fazer minha matrícula'} <ArrowRight className="h-5 w-5" />
             </Link>
