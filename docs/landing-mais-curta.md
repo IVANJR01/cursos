@@ -1,6 +1,6 @@
 # Página inicial mais curta (29/12/2026)
 
-Medida em 375×740: de 11.919 px (16 telas) para 6.159 px (cerca de 8 telas); de 1.024 para 573 palavras.
+Medida em 375×740: de 11.919 px (16 telas) para 5.845 px (cerca de 8 telas).
 
 Ordem: abertura, depoimentos (só com itens publicados no painel), etapas, como funciona, Ensino Médio, credenciamento, dúvidas, formulário.
 

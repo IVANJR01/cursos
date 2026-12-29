@@ -22,7 +22,7 @@ export function Offer() {
       <div className="container-x relative">
         <div className="reveal mx-auto max-w-3xl text-center">
           <span className="eyebrow border-sun/40 bg-sun text-navy">{institutionReady ? 'Ensino Médio · Prova online' : 'Ensino Médio'}</span>
-          <h2 className="mt-5 text-[2.2rem] font-extrabold leading-[1.05] text-white sm:text-5xl lg:text-6xl">
+          <h2 className="mt-5 text-[1.9rem] font-extrabold leading-[1.05] text-white sm:text-5xl lg:text-6xl">
             {institutionReady
               ? <>Termine o Ensino Médio com <span className="text-gradient-sun animate-shine">uma prova online</span></>
               : <>Termine o Ensino Médio com <span className="text-gradient-sun animate-shine">orientação clara</span></>}
@@ -42,32 +42,32 @@ export function Offer() {
             { n: institutionReady ? String(OFERTA_MEDIO.prazoDiasUteis) : '4', l: institutionReady ? 'dias úteis é o prazo informado para o certificado' : 'passos, do contato ao certificado' },
           ].map((x) => (
             <div key={x.l} className="rounded-2xl border border-white/10 bg-white/[0.04] px-2 py-4 sm:rounded-3xl text-center backdrop-blur sm:p-8">
-              <p className="break-words font-display text-[1.5rem] font-extrabold leading-none text-sun min-[400px]:text-[1.75rem] sm:text-5xl">{x.n}</p>
+              <p className="font-display text-[1.15rem] min-[360px]:text-[1.5rem] font-extrabold leading-none text-sun min-[400px]:text-[1.75rem] sm:text-5xl">{x.n}</p>
               <p className="mt-2 text-xs font-medium leading-snug text-white/70 sm:text-base">{x.l}</p>
             </div>
           ))}
         </div>
 
         {/* validade + envio + consulta */}
-        <div className="mx-auto mt-6 grid max-w-4xl gap-3 sm:gap-6 lg:grid-cols-2">
-          <div className="reveal rounded-3xl border border-sun/30 bg-sun/10 p-5 sm:p-8">
+        <div className="mx-auto mt-3 grid max-w-4xl gap-3 sm:mt-6 sm:gap-6 lg:grid-cols-2">
+          <div className="reveal rounded-3xl border border-sun/30 bg-sun/10 p-4 sm:p-8">
             <div className="flex items-center gap-3">
               <BadgeCheck className="h-7 w-7 text-sun" />
               <h3 className="text-xl font-extrabold text-white">{institutionReady ? 'Certificado' : 'Certificação sem surpresa'}</h3>
             </div>
-            <p className="mt-3 text-[15px] text-white/75">
+            <p className="mt-2 text-sm text-white/75 sm:mt-3 sm:text-[15px]">
               {institutionReady
                 ? `${settings.certifying_institution_name}. ${settings.authorization_act}. Modalidade: ${settings.authorization_modality}.`
-                : 'O certificado é emitido pela instituição de ensino, depois da aprovação. Antes de pagar, peça o nome, o CNPJ e o ato de autorização. Concluir o Ensino Médio abre portas para:'}
+                : 'Quem emite é a instituição de ensino, depois da aprovação. Antes de pagar, peça o nome, o CNPJ e o ato de autorização.'}
             </p>
-            <ul className="mt-4 flex flex-wrap gap-2">
+            <ul className="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2" aria-label="Onde o Ensino Médio é pedido">
               {uses.map((u) => (
-                <li key={u} className="rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white">{u}</li>
+                <li key={u} className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white sm:px-3.5 sm:py-1.5 sm:text-sm">{u}</li>
               ))}
             </ul>
           </div>
 
-          <div className="reveal flex gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:p-6">
+          <div className="reveal flex gap-3 rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:gap-4 sm:p-6">
               <FileSearch className="h-7 w-7 shrink-0 text-electric-400" />
               <div>
                 <h3 className="font-bold text-white">{institutionReady ? 'Consulta pública do certificado' : 'Consulta nos canais oficiais'}</h3>
@@ -85,15 +85,15 @@ export function Offer() {
           </div>
         </div>
 
-        <div className="reveal mx-auto mt-6 flex max-w-5xl flex-col items-center gap-5">
+        <div className="reveal mx-auto mt-3 flex max-w-5xl flex-col items-center gap-3 sm:mt-6 sm:gap-5">
           <div className="w-full max-w-4xl">
             {/* Opção 1: pagar e fazer a prova */}
-            <div className="relative overflow-hidden rounded-[32px] bg-sun p-7 text-navy shadow-glow sm:p-9">
+            <div className="relative overflow-hidden rounded-3xl bg-sun p-5 sm:rounded-[32px] text-navy shadow-glow sm:p-9">
               <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/40 blur-2xl" aria-hidden />
               <span className="relative inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-sun">
                 <Zap className="h-3.5 w-3.5" /> {medio?.checkoutAvailable ? 'Matrícula aberta' : 'Comece por aqui'}
               </span>
-              <h3 className="relative mt-4 text-2xl font-extrabold leading-tight sm:text-3xl">{medio?.checkoutAvailable ? 'Faça sua matrícula agora!' : 'Dê o primeiro passo agora!'}</h3>
+              <h3 className="relative mt-3 text-xl font-extrabold leading-tight sm:mt-4 sm:text-3xl">{medio?.checkoutAvailable ? 'Faça sua matrícula agora!' : 'Dê o primeiro passo agora!'}</h3>
               <p className="relative mt-2 text-[15px] font-medium text-navy/75">
                 {medio?.checkoutAvailable
                   ? 'Preencha seus dados, escolha a forma de pagamento e envie o comprovante. A equipe confere e libera o seu acesso.'
@@ -102,7 +102,7 @@ export function Offer() {
               <Link
                 to={medio?.checkoutAvailable ? `/matricula/${medio.slug}` : '/cursos/ensino-medio'}
                 onClick={() => trackLead('pagar-prova')}
-                className="group relative mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-navy px-6 py-5 text-base font-extrabold uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-navy-800"
+                className="group relative mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-navy px-4 py-4 text-[15px] sm:mt-6 sm:px-6 sm:py-5 sm:text-base font-extrabold uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-navy-800"
               >
                 {medio?.checkoutAvailable ? 'Quero me matricular' : 'Conhecer o Ensino Médio'} <ArrowRight className="h-5 w-5 text-sun transition group-hover:translate-x-1" />
               </Link>
@@ -116,11 +116,11 @@ export function Offer() {
           >
             <LifeBuoy className="h-5 w-5 shrink-0 text-sun" /> Com medo da prova? Fale com a gente
           </button>
-          <p className="flex items-center gap-2 text-center text-xs text-white/50">
+          <p className="flex items-center gap-2 text-center text-xs text-white/70">
             <ShieldCheck className="h-4 w-4 shrink-0" />
             Requisitos: ter {OFERTA_MEDIO.idadeMinima} anos ou mais e o Ensino Fundamental concluído.
           </p>
-          <p className="flex items-center gap-2 text-center text-xs text-white/40">
+          <p className="flex items-center gap-2 text-center text-xs text-white/70">
             <ListChecks className="h-4 w-4 shrink-0" />
             {institutionReady
               ? 'O certificado depende das regras e da documentação exigidas pela instituição.'
