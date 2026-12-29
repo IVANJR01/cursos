@@ -4,14 +4,13 @@ import { supabase } from '../../lib/supabase'
 import { StudentShell } from './StudentShell'
 
 const KINDS = [
-  { id: 'rg_front', label: 'RG — frente' },
-  { id: 'rg_back', label: 'RG — verso' },
-  { id: 'cpf', label: 'CPF' },
-  { id: 'address_proof', label: 'Comprovante de endereço' },
-  { id: 'school_transcript', label: 'Histórico escolar' },
-  { id: 'other', label: 'Outro' },
+  { id: 'rg_front', label: 'RG (frente)', required: true },
+  { id: 'rg_back', label: 'RG (verso)', required: true },
+  { id: 'cpf', label: 'CPF', required: true },
+  { id: 'address_proof', label: 'Comprovante de endereço', required: true },
+  { id: 'school_transcript', label: 'Histórico escolar', required: false },
 ]
-const STATUS: Record<string, string> = { pending: 'em análise', approved: 'aprovado', rejected: 'recusado' }
+const STATUS: Record<string, string> = { pending: 'Em análise', approved: 'Aprovado', rejected: 'Recusado' }
 const TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
 const EXT: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 
@@ -21,6 +20,7 @@ export function StudentDocuments() {
   const { profile } = useAuth()
   const [docs, setDocs] = useState<Doc[]>([])
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState('')
 
   const load = async () => {
     if (!supabase || !profile) return
@@ -64,21 +64,43 @@ export function StudentDocuments() {
     if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
 
+  const required = KINDS.filter((kind) => kind.required)
+  const sent = required.filter((kind) => docs.some((doc) => doc.kind === kind.id && doc.status !== 'rejected')).length
+
   return (
     <StudentShell title="Documentos">
       {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
-      <ul className="grid gap-3">
+      <p className="mb-4 text-sm text-navy/75"><strong className="text-navy">{sent} de {required.length}</strong> documentos obrigatórios enviados. Foto ou PDF de até 10 MB.</p>
+      <ul className="grid grid-cols-2 gap-3">
         {KINDS.map((kind) => {
           const doc = docs.find((item) => item.kind === kind.id)
           const canSend = !doc || doc.status === 'rejected' || doc.status === 'pending'
           return (
-            <li key={kind.id} className="rounded-2xl bg-white p-4 shadow-card">
-              <p className="font-bold text-navy">{kind.label}</p>
-              <p className="text-sm text-navy/70">Status: {doc ? (STATUS[doc.status] ?? doc.status) : 'não enviado'}</p>
+            <li key={kind.id} className={`flex flex-col rounded-2xl bg-white p-4 shadow-card ${kind.required ? '' : 'col-span-2'}`}>
+              <span className={`self-start rounded-full px-2 py-0.5 text-xs font-bold ${kind.required ? 'bg-navy text-white' : 'bg-navy/10 text-navy/75'}`}>{kind.required ? 'Obrigatório' : 'Opcional'}</span>
+              <p className="mt-2 font-bold text-navy">{kind.label}</p>
+              {!kind.required && <p className="text-sm text-navy/70">Envie se você tiver.</p>}
+              <p className="text-sm text-navy/70">{doc ? (STATUS[doc.status] ?? doc.status) : 'Não enviado'}</p>
               {doc?.status === 'rejected' && doc.rejection_reason && <p className="text-sm text-red-600">{doc.rejection_reason}</p>}
-              {doc && <button type="button" className="mt-2 text-sm font-bold text-electric" onClick={() => void openDoc(doc.storage_path)}>Ver arquivo</button>}
+              {doc && <button type="button" className="mt-2 self-start text-sm font-bold text-electric" onClick={() => void openDoc(doc.storage_path)}>Ver arquivo</button>}
               {canSend && (
-                <input className="mt-3 block text-sm" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => void upload(kind.id, e.target.files?.[0])} />
+                <div className="mt-auto pt-3">
+                  <label className="btn-touch flex cursor-pointer items-center justify-center rounded-xl border-2 border-electric px-3 text-center text-sm font-bold text-electric focus-within:ring-2 focus-within:ring-electric focus-within:ring-offset-2 hover:bg-electric hover:text-white">
+                    {busy === kind.id ? 'Enviando…' : doc ? 'Trocar arquivo' : 'Enviar arquivo'}
+                    <input
+                      className="sr-only"
+                      type="file"
+                      aria-label={`${doc ? 'Trocar' : 'Enviar'} ${kind.label}, ${kind.required ? 'obrigatório' : 'opcional'}`}
+                      accept=".pdf,image/jpeg,image/png,image/webp"
+                      disabled={busy !== ''}
+                      onChange={(e) => {
+                        const input = e.target
+                        setBusy(kind.id)
+                        void upload(kind.id, input.files?.[0]).finally(() => { setBusy(''); input.value = '' })
+                      }}
+                    />
+                  </label>
+                </div>
               )}
             </li>
           )
