@@ -11,7 +11,7 @@ const steps: Step[] = [
   { title: 'Documentos', student: 'Envia RG (frente e verso), CPF, comprovante de endereço e histórico escolar.', team: 'Aprova ou recusa cada um na ficha do aluno, com o motivo.', money: 'Sem custo do sistema por documento analisado.', to: '/admin/matriculas?filtro=documentos', action: 'Abrir Alunos' },
   { title: 'Estudos', student: 'Assiste às aulas e faz os simulados que você publicou.', team: 'Cadastra e publica as aulas em Cursos e preço.', money: 'O custo é produzir o conteúdo.', to: '/admin/cursos', action: 'Abrir Cursos' },
   { title: 'Prova', student: 'O botão da prova aparece com o pagamento confirmado, a matrícula ativa e os documentos aprovados.', team: 'Cadastra o link da prova em Cursos e preço ou na ficha do aluno.', money: 'Veja se a instituição cobra por prova.', to: '/admin/matriculas', action: 'Abrir Alunos' },
-  { title: 'Certificado', student: 'Acompanha a situação e abre o documento quando existir.', team: 'Registra na ficha do aluno o que a instituição emitiu. Quem certifica é a instituição, não o site.', money: 'Veja se a instituição cobra por emissão.', to: '/admin/matriculas', action: 'Abrir Alunos' },
+  { title: 'Certificado', student: 'Acompanha a situação e abre o documento quando existir.', team: 'Anexa na ficha do aluno o arquivo que a instituição mandou. Quem certifica é a instituição, não o site.', money: 'Veja se a instituição cobra por emissão.', to: '/admin/matriculas', action: 'Abrir Alunos' },
 ]
 
 export function AdminGuide() {

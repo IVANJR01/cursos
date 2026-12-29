@@ -56,6 +56,7 @@ before(async () => {
   const files = readdirSync(migrations).filter((file) => file.endsWith('.sql')).sort()
   for (const file of files) await db.exec(readFileSync(new URL(file, migrations), 'utf8'))
   // Executar de novo não pode falhar.
+  await db.exec(readFileSync(new URL('20261228220000_certificado_anexo.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261228210000_correcoes_urgentes.sql', migrations), 'utf8'))
 
   admin = await newUser('admin@teste.local')
@@ -134,4 +135,43 @@ test('student cannot create or change an enrollment directly', async () => {
 test('course texts do not expose internal configuration', async () => {
   const { rows } = await db.query('select summary from public.courses')
   for (const { summary } of rows) assert.doesNotMatch(summary, /configurad|checkout/i)
+})
+
+test('staff attaches the certificate and only its student reads it', async () => {
+  const own = await newEnrollment('cert@teste.local')
+  const other = await newEnrollment('cert2@teste.local')
+  await db.exec('grant select, insert, update, delete on storage.objects to authenticated')
+  const upload = (uid, path) => as('authenticated', uid, `insert into storage.objects (bucket_id, name) values ('certificates', $1)`, [path])
+  const attach = (uid, id, path, ok = true) => as('authenticated', uid, 'select public.admin_attach_certificate($1, $2, $3) r', [id, path, ok])
+  const visible = async (uid) => Number((await as('authenticated', uid, `select count(*) n from storage.objects where bucket_id = 'certificates'`)).n)
+  const path = `${own.student}/${own.enrollment}/a.pdf`
+
+  assert.equal((await one(`select public from storage.buckets where id = 'certificates'`)).public, false)
+  await assert.rejects(upload(own.student, path), /row-level security/)
+  await upload(admin, path)
+  assert.equal(await visible(own.student), 0)
+
+  await assert.rejects(attach(own.student, own.enrollment, path), /Sem permissão/)
+  await assert.rejects(attach(admin, own.enrollment, path, false), /Confirme/)
+  await assert.rejects(attach(admin, other.enrollment, path), /não encontrado/)
+  await assert.rejects(attach(admin, own.enrollment, `${own.student}/${own.enrollment}/nao-existe.pdf`), /não encontrado/)
+  await attach(admin, own.enrollment, path)
+
+  assert.equal(await visible(own.student), 1)
+  assert.equal(await visible(other.student), 0)
+  await assert.rejects(as('authenticated', own.student, `update public.certificate_files set storage_path = 'x'`), /permission denied/)
+  await assert.rejects(as('anon', null, 'select * from public.certificate_files'), /permission denied/)
+
+  const second = `${own.student}/${own.enrollment}/b.pdf`
+  await upload(admin, second)
+  assert.equal((await attach(admin, own.enrollment, second)).r.previous_path, path)
+  await as('authenticated', own.student, 'delete from storage.objects where name = $1', [second])
+  assert.equal(await visible(own.student), 1)
+
+  await assert.rejects(as('authenticated', own.student, 'select public.admin_remove_certificate($1)', [own.enrollment]), /Sem permissão/)
+  await as('authenticated', admin, 'select public.admin_remove_certificate($1)', [own.enrollment])
+  assert.equal(await visible(own.student), 0)
+
+  await db.query(`update public.enrollments set status = 'reprovada' where id = $1`, [own.enrollment])
+  await assert.rejects(attach(admin, own.enrollment, second), /reprovada/)
 })

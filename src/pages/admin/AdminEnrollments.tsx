@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { certificateOptions, documentKindLabel, documentStatusLabel, ENROLLMENT_STATUSES, enrollmentStatusLabel, REQUIRED_DOCUMENTS } from '../../lib/adminPanel'
+import { attachCertificate, removeCertificate } from '../../lib/certificateFile'
 import { openPrivateFile } from '../../lib/privateFile'
 import { certificateStatusLabel } from '../../lib/statusLabels'
 import { supabase } from '../../lib/supabase'
@@ -38,6 +39,7 @@ export function AdminEnrollments() {
   const [rows, setRows] = useState<Enrollment[] | null>(null)
   const [owner, setOwner] = useState<Record<string, string>>({})
   const [docs, setDocs] = useState<Doc[]>([])
+  const [certificates, setCertificates] = useState<Record<string, string>>({})
   const [people, setPeople] = useState<Person[]>([])
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<Enrollment | null>(null)
@@ -46,10 +48,11 @@ export function AdminEnrollments() {
 
   const load = async () => {
     if (!supabase) return
-    const [list, links, files] = await Promise.all([
+    const [list, links, files, issued] = await Promise.all([
       supabase.rpc('admin_list_enrollments'),
       supabase.from('enrollments').select('id, profile_id'),
       supabase.from('student_documents').select('id, kind, status, rejection_reason, storage_path, profile_id').order('updated_at', { ascending: false }),
+      supabase.from('certificate_files').select('enrollment_id, storage_path'),
     ])
     if (list.error || links.error || files.error) {
       setError('Não consegui carregar os alunos. Atualize a página.')
@@ -63,6 +66,7 @@ export function AdminEnrollments() {
     setRows((list.data ?? []) as Enrollment[])
     setOwner(nextOwner)
     setDocs(nextDocs)
+    setCertificates(Object.fromEntries((issued.data ?? []).map((row) => [row.enrollment_id, row.storage_path])))
     setPeople((found.data ?? []) as Person[])
   }
 
@@ -185,7 +189,18 @@ export function AdminEnrollments() {
           </Section>
 
           <Section title="Certificado">
-            <p className="text-sm text-navy/75">Registre aqui apenas o que a instituição já emitiu. Quem aprova e certifica é ela.</p>
+            <p className="text-sm text-navy/75">A instituição emite e manda para você. Anexe aqui e o aluno abre na área dele.</p>
+            <CertificateFile
+              key={open.id}
+              enrollmentId={open.id}
+              profileId={owner[open.id] ?? ''}
+              studentName={open.student_name || open.student_email || 'este aluno'}
+              path={certificates[open.id] ?? ''}
+              onChange={async (status) => {
+                setOpen((prev) => prev && { ...prev, certificate_status: status })
+                await load()
+              }}
+            />
             <label className="mt-3 block text-sm font-semibold text-navy">Situação
               <select className="field" value={open.certificate_status === 'not_started' ? '' : open.certificate_status} onChange={(event) => setOpen({ ...open, certificate_status: event.target.value })}>
                 {certificateOptions(open.certificate_status).map((item) => <option key={item} value={item}>{certificateStatusLabel(item)}</option>)}
@@ -196,9 +211,12 @@ export function AdminEnrollments() {
                 <label className="mt-3 block text-sm font-semibold text-navy">Número de registro
                   <input className="field" value={open.certificate_code} onChange={(event) => setOpen({ ...open, certificate_code: event.target.value })} />
                 </label>
-                <label className="mt-3 block text-sm font-semibold text-navy">Link do certificado
-                  <input type="url" inputMode="url" className="field" placeholder="https://" value={open.certificate_url} onChange={(event) => setOpen({ ...open, certificate_url: event.target.value })} />
-                </label>
+                {/* Links gravados antes do anexo continuam editáveis. */}
+                {open.certificate_url && (
+                  <label className="mt-3 block text-sm font-semibold text-navy">Link do certificado
+                    <input type="url" inputMode="url" className="field" value={open.certificate_url} onChange={(event) => setOpen({ ...open, certificate_url: event.target.value })} />
+                  </label>
+                )}
               </>
             )}
           </Section>
@@ -272,6 +290,60 @@ function Documents({ docs, required = false, onChange }: { docs: Doc[]; required
       </ul>
       {missing.length > 0 && <p className="mt-2 text-sm text-navy/75"><strong className="text-navy">O aluno ainda não enviou:</strong> {missing.map(documentKindLabel).join('; ')}.</p>}
       {error && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
+    </div>
+  )
+}
+
+function CertificateFile({ enrollmentId, profileId, studentName, path, onChange }: { enrollmentId: string; profileId: string; studentName: string; path: string; onChange: (status: string) => Promise<void> }) {
+  const [file, setFile] = useState<File | null>(null)
+  const [confirmed, setConfirmed] = useState(false)
+  const [replacing, setReplacing] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+
+  const run = async (action: Promise<string>, status: string, done: string) => {
+    setBusy(true)
+    const problem = await action
+    setBusy(false)
+    setError(problem)
+    setMessage(problem ? '' : done)
+    if (problem) return
+    setFile(null)
+    setConfirmed(false)
+    setReplacing(false)
+    await onChange(status)
+  }
+
+  return (
+    <div className="mt-3 rounded-xl bg-mist p-3">
+      {path && (
+        <>
+          <p className="font-semibold text-navy">Certificado anexado</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className={outline} onClick={() => void openPrivateFile('certificates', path).then((ok) => setError(ok ? '' : 'Não consegui abrir o arquivo. Tente de novo.'))}>Ver certificado</button>
+            {!replacing && <button type="button" className={outline} onClick={() => setReplacing(true)}>Trocar</button>}
+            <button type="button" className={outline} disabled={busy} onClick={() => {
+              if (window.confirm(`Excluir o certificado de ${studentName}? O arquivo será apagado e o aluno deixa de ver.`)) void run(removeCertificate(enrollmentId), 'not_started', 'Certificado excluído.')
+            }}>Excluir</button>
+          </div>
+        </>
+      )}
+      {(!path || replacing) && (
+        <div className={path ? 'mt-4' : ''}>
+          <label className="block text-sm font-semibold text-navy">{path ? 'Novo arquivo' : 'Anexar certificado'} (PDF ou foto, até 10 MB)
+            <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm font-normal" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setError(''); setMessage('') }} />
+          </label>
+          {file && (
+            <>
+              <label className="mt-3 flex min-h-[44px] items-center gap-2 text-sm text-navy"><input type="checkbox" className="h-5 w-5 shrink-0" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /> Confirmo que a instituição emitiu este certificado para {studentName}</label>
+              <button type="button" className={`${solid} mt-2`} disabled={!confirmed || busy || !profileId} onClick={() => void run(attachCertificate(profileId, enrollmentId, file, confirmed), 'Emitido pela instituição', 'Certificado anexado. O aluno já pode abrir.')}>{busy ? 'Enviando' : 'Anexar para o aluno'}</button>
+            </>
+          )}
+        </div>
+      )}
+      {error && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
+      {message && <p role="status" className="mt-2 text-sm font-semibold text-navy">{message}</p>}
     </div>
   )
 }
