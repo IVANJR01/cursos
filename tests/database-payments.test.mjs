@@ -58,6 +58,7 @@ before(async () => {
   // Executar de novo não pode falhar.
   await db.exec(readFileSync(new URL('20261229130000_stripe_encceja.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261229170000_parcelar_mercado_pago.sql', migrations), 'utf8'))
+  await db.exec(readFileSync(new URL('20261229180000_parcelas_sem_juros.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261229010000_fotos_provas.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261228220000_certificado_anexo.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261228210000_correcoes_urgentes.sql', migrations), 'utf8'))
@@ -232,6 +233,10 @@ test('Stripe sells only the exam prep course and confirms it from the server', a
   assert.deepEqual(await methods('preparatorio-encceja'), ['stripe_checkout'])
   await db.exec(`update public.site_settings set mercadopago_prep_ready = true, mercadopago_ready = false where id = 1`)
   assert.deepEqual(await methods('preparatorio-encceja'), ['stripe_checkout', 'mercadopago_api'])
+  const free = async () => (await as('anon', null, `select public.get_checkout_payment_methods((select id from public.courses where slug = 'preparatorio-encceja')) r`)).r.methods[1].public_config.interest_free
+  assert.equal(await free(), 0)
+  await db.exec(`update public.site_settings set mercadopago_interest_free = 2 where id = 1`)
+  assert.equal(await free(), 2)
   assert.ok(!(await methods('ensino-medio')).includes('mercadopago_api'))
   await db.exec(`update public.site_settings set mercadopago_prep_ready = false, mercadopago_ready = true where id = 1`)
   assert.ok(!(await methods('ensino-medio')).includes('stripe_checkout'))
