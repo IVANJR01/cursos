@@ -3,7 +3,7 @@ import { SectionTitle } from './ui'
 
 const steps = [
   { n: '01', icon: GraduationCap, t: 'Escolha a etapa', d: 'Fundamental ou Médio. Depois, envie seus dados.' },
-  { n: '02', icon: Wallet, t: 'Pagamento e conferência', d: 'Pague pelo meio combinado e envie o comprovante. A equipe confere.' },
+  { n: '02', icon: Wallet, t: 'Pagamento', d: 'Pague à vista ou parcelado no cartão. A matrícula é liberada quando o pagamento for aprovado.' },
   { n: '03', icon: FileUp, t: 'Envio de documentos', d: 'Envie os documentos pedidos pela Área do Aluno.' },
   { n: '04', icon: ClipboardCheck, t: 'Prova e certificado', d: 'A instituição define as regras da prova e emite o certificado se você for aprovado.' },
 ]
