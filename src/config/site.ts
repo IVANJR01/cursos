@@ -4,7 +4,7 @@
  */
 
 export const SITE = {
-  brandName: 'Termine Seus Estudos',
+  brandName: '3M CURSOS',
   whatsappMessage:
     'Olá! Tenho interesse em concluir meus estudos. Gostaria de receber informações sobre o Ensino Fundamental e o Ensino Médio.',
 }
