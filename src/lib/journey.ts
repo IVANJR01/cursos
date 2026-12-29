@@ -4,7 +4,9 @@ export type Situacao = 'fundamental' | 'medio' | 'medio-incompleto' | 'nao-sei'
 export type Idade = 'menor' | 'maior'
 export type Objetivo = 'emprego' | 'faculdade' | 'concurso' | 'sonho'
 export type Receio = 'golpe' | 'prova' | 'tempo' | 'dinheiro'
-export type Preparo = 'pronto' | 'estudar'
+/** Caminhos com valor. Os dois têm prova. */
+export type Caminho = 'pronto' | 'estudar'
+export type Preparo = Caminho | 'nao-sei'
 
 export type Answers = {
   situacao?: Situacao
@@ -48,10 +50,11 @@ export const RECEIOS: { id: Receio; label: string; frase: string }[] = [
 export const PREPAROS: { id: Preparo; label: string; hint: string; frase: string }[] = [
   { id: 'pronto', label: 'Sim, quero fazer a prova', hint: 'Já me sinto pronto', frase: 'já quero fazer a prova' },
   { id: 'estudar', label: 'Quero estudar antes', hint: 'Prefiro me preparar e depois fazer a prova', frase: 'quero estudar antes da prova' },
+  { id: 'nao-sei', label: 'Ainda não sei', hint: 'Quero comparar os dois caminhos', frase: 'ainda não sei se faço agora ou estudo antes' },
 ]
 
 /** Valor de cada caminho do Ensino Médio, em centavos. Com zero, a tela de valores não aparece. */
-export const VALORES: Record<Preparo, number> = { pronto: 0, estudar: 0 }
+export const VALORES: Record<Caminho, number> = { pronto: 0, estudar: 0 }
 
 export const QUESTIONS = 5
 export const VALUE_STEP = 6

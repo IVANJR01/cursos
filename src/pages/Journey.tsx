@@ -9,7 +9,7 @@ import { courseSlugFromStage } from '../lib/conversion'
 import {
   CONTACT_STEP, IDADES, OBJETIVOS, PREPAROS, QUESTIONS, RECEIOS, RESULT_STEP, SITUACOES, VALORES, VALUE_STEP,
   canGoToCheckout, furthestStep, journeySource, journeyWhatsAppMessage, loadAnswers, showsValues, stageFor, stepAfter, stepBefore, storeAnswers,
-  type Answers, type Preparo, type Receio,
+  type Answers, type Caminho, type Preparo, type Receio,
 } from '../lib/journey'
 import { saveLead } from '../lib/leads'
 import { supabaseConfigured } from '../lib/supabase'
@@ -24,7 +24,7 @@ const CONSENT_TEXT = 'Autorizo o contato pelo WhatsApp sobre as minhas respostas
 /** Prévia da Vercel sem banco: dá para ver o percurso inteiro sem gravar ninguém. */
 const TEST_BUILD = __VERCEL_PREVIEW__ && !supabaseConfigured
 
-const heading = 'text-[1.7rem] font-extrabold leading-tight text-navy outline-none sm:text-4xl'
+const heading = 'text-[1.7rem] font-extrabold leading-tight text-navy outline-none sm:text-4xl focus-visible:ring-0 focus-visible:ring-offset-0'
 const card = 'rounded-3xl bg-white p-5 shadow-card sm:p-6'
 
 function Options<T extends string>({ items, selected, onPick }: {
@@ -163,14 +163,36 @@ function Result({ answers }: { answers: Answers }) {
   )
 }
 
-const VALUE_TEXT: Record<Preparo, { t: string; d: string }> = {
+const VALUE_TEXT: Record<Caminho, { t: string; d: string }> = {
   pronto: { t: 'Fazer a prova', d: 'Você se matricula e faz a prova da instituição.' },
   estudar: { t: 'Estudar e fazer a prova', d: 'Você estuda primeiro e faz a prova da instituição quando se sentir pronto.' },
 }
 
+/** Para quem ainda não sabe: os dois valores lado a lado, e pode seguir sem decidir. */
+function Compare({ onPick, onNext }: { onPick: (id: Caminho) => void; onNext: () => void }) {
+  return (
+    <>
+      <h1 tabIndex={-1} data-step-title className={heading}>Compare os dois caminhos</h1>
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        {(['pronto', 'estudar'] as const).map((id) => (
+          <button key={id} type="button" onClick={() => onPick(id)} className="flex flex-col rounded-3xl bg-navy p-4 text-left text-white shadow-card sm:p-5">
+            <span className="text-base font-bold leading-snug">{VALUE_TEXT[id].t}</span>
+            <span className="mt-2 font-display text-xl font-extrabold text-sun sm:text-3xl">{formatOfferPrice(VALORES[id]) ?? 'Valor a definir'}</span>
+            <span className="mt-2 text-sm leading-snug text-white/80">{VALUE_TEXT[id].d}</span>
+            <span className="mt-auto flex items-center gap-1 pt-4 text-base font-bold text-sun">Escolher <ArrowRight className="h-4 w-4" /></span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-3 text-sm text-navy/70">O certificado é emitido pela instituição, depois da sua aprovação.</p>
+      <button type="button" onClick={onNext} className="btn-touch mt-2 w-full rounded-2xl px-4 text-base font-semibold text-electric underline underline-offset-4">Decidir depois</button>
+    </>
+  )
+}
+
 /** Mostra o valor do caminho escolhido e deixa trocar. Os dois caminhos têm prova. */
-function Values({ preparo, onSwap, onNext }: { preparo: Preparo; onSwap: (id: Preparo) => void; onNext: () => void }) {
-  const other: Preparo = preparo === 'pronto' ? 'estudar' : 'pronto'
+function Values({ preparo, onSwap, onNext }: { preparo: Preparo; onSwap: (id: Caminho) => void; onNext: () => void }) {
+  if (preparo === 'nao-sei') return <Compare onPick={(id) => { onSwap(id); onNext() }} onNext={onNext} />
+  const other: Caminho = preparo === 'pronto' ? 'estudar' : 'pronto'
   const price = formatOfferPrice(VALORES[preparo])
   return (
     <>
@@ -314,7 +336,6 @@ export function Journey() {
             {step === QUESTIONS && (
               <>
                 <h1 tabIndex={-1} data-step-title className={heading}>Você já se sente pronto para a prova?</h1>
-                <p className="mt-2 text-base text-navy/70">Os dois caminhos têm prova. Escolha como prefere chegar nela.</p>
                 <Options items={PREPAROS} selected={answers.preparo} onPick={(preparo) => pick({ preparo })} />
               </>
             )}

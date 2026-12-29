@@ -14,3 +14,4 @@
 - As regras estão em `src/lib/journey.ts` e os testes em `tests/journey.test.mjs`.
 - Os dois caminhos (fazer a prova, ou estudar e fazer a prova) têm prova. Não há caminho sem prova.
 - Os valores ficam em `VALORES`, em `src/lib/journey.ts`, em centavos. Sem os dois, a tela de valores é pulada. Quem não terminou o Fundamental não vê valor.
+- Quem responde "Ainda não sei" vê os dois valores lado a lado e pode escolher ou decidir depois.

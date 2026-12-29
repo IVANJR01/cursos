@@ -34,8 +34,8 @@ test('values only show for Médio adults and only when both prices are set', () 
 })
 
 test('every path offered goes through the exam', () => {
-  assert.deepEqual(PREPAROS.map((x) => x.id), Object.keys(VALORES))
-  for (const p of PREPAROS) assert.match(`${p.label} ${p.hint}`, /prova/)
+  assert.deepEqual(PREPAROS.map((x) => x.id), [...Object.keys(VALORES), 'nao-sei'])
+  for (const p of PREPAROS.filter((x) => x.id in VALORES)) assert.match(`${p.label} ${p.hint}`, /prova/)
 })
 
 test('source fits the 40 characters stored in the database', () => {
