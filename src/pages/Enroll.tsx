@@ -15,6 +15,7 @@ import { supabase } from '../lib/supabase'
 import { captureUtms } from '../lib/utm'
 import { getWhatsAppLink } from '../lib/whatsapp'
 import { Logo } from '../components/Header'
+import { StripePayment } from '../components/StripePayment'
 import { CookieBanner } from '../components/Overlays'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
 
@@ -162,6 +163,8 @@ export function Enroll() {
   const byStripe = methods.some((method) => method.method_type === 'stripe_checkout')
   const step = proofSent || openedExternal || (byStripe && enrollmentId && (alreadyPaid || params.get('retorno') === 'sucesso')) ? 3 : enrollmentId ? 2 : 1
   const locked = !checkoutOpen
+  // No pagamento pela Stripe o cartão já mostra curso e valor: o resumo ao lado seria repetido.
+  const paying = byStripe && step === 2 && !loading
 
   const lockCheckout = () => {
     setCheckoutOpen(false)
@@ -270,22 +273,6 @@ export function Enroll() {
     setPriceCents(price)
     setMethods(nextMethods)
     setCheckoutOpen(true)
-  }
-
-  const payStripe = async () => {
-    if (!supabase || !enrollmentId) return
-    setBusy(true)
-    setError('')
-    const { data, error: fnError } = await supabase.functions.invoke('create-stripe-checkout', {
-      body: { enrollment_id: enrollmentId },
-    })
-    const safe = fnError ? null : safeCheckoutUrl(String(data?.checkout_url ?? ''))
-    if (!safe) {
-      setBusy(false)
-      setError('Não foi possível abrir o pagamento. Se você já pagou, aguarde a confirmação em Meus pagamentos.')
-      return
-    }
-    window.location.href = safe
   }
 
   const payMercadoPago = async () => {
@@ -443,7 +430,7 @@ export function Enroll() {
       <CookieBanner forceOpen={cookies} onClose={() => setCookies(false)} />
 
       <main className="mx-auto max-w-6xl px-4 py-6">
-        <div className="mb-4 lg:hidden">
+        <div className={`mb-4 lg:hidden ${paying ? 'hidden' : ''}`}>
           <button type="button" className="btn-touch flex w-full items-center justify-between rounded-2xl bg-white px-4 font-bold text-navy shadow-card" onClick={() => setSummaryOpen((v) => !v)} aria-expanded={summaryOpen}>
             <span>{courseTitle || 'Resumo do pedido'}</span>
             <span>{priceLabel && checkoutOpen ? priceLabel : 'Ver resumo'}</span>
@@ -451,7 +438,7 @@ export function Enroll() {
           {summaryOpen && <div className="mt-2">{summary}</div>}
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className={paying ? 'mx-auto max-w-xl' : 'grid gap-6 lg:grid-cols-[1.2fr_0.8fr]'}>
           <section className="min-w-0">
             <h1 className="font-extrabold text-navy">Matrícula</h1>
             <CheckoutSteps step={step} last={byStripe ? 'Pronto' : 'Comprovante'} />
@@ -575,6 +562,9 @@ export function Enroll() {
             {!loading && checkoutOpen && enrollmentId && !alreadyPaid && priceLabel && methods.length > 0 && !proofSent && !(byStripe && awaitingExternal) && (
               <div className="mt-6 space-y-4">
                 {methods.map((method) => {
+                  if (method.method_type === 'stripe_checkout') {
+                    return <StripePayment key="stripe" enrollmentId={enrollmentId} title={courseTitle} price={priceLabel} />
+                  }
                   const pixKey = String(method.public_config.pix_key ?? '')
                   const pixName = String(method.public_config.pix_recipient_name ?? '')
                   const checkoutUrl = safeCheckoutUrl(String(method.public_config.checkout_url ?? ''))
@@ -588,15 +578,6 @@ export function Enroll() {
                     <div key={method.id ?? method.method_type} className="space-y-3 rounded-2xl bg-white p-4 shadow-card">
                       <p className="font-bold text-navy">{method.name}</p>
                       {method.instructions && <p className="text-sm text-navy/70">{method.instructions}</p>}
-                      {method.method_type === 'stripe_checkout' && (
-                        <>
-                          <button type="button" disabled={busy} onClick={() => void payStripe()} className="btn-primary w-full">
-                            {method.button_label || 'Pagar agora'}
-                          </button>
-                          {/* Tirar esta linha quando a apostila e os simulados estiverem na área do aluno. */}
-                          <p className="text-center text-xs text-navy/70">Material em preparação: avisamos você quando for liberado.</p>
-                        </>
-                      )}
                       {method.method_type === 'mercadopago_api' && method.ready && (
                         <button type="button" disabled={busy} onClick={() => void payMercadoPago()} className="btn-touch rounded-2xl bg-electric px-5 font-bold text-white disabled:opacity-60">
                           {method.button_label || 'Pagar com Mercado Pago'}
@@ -669,7 +650,7 @@ export function Enroll() {
 
             {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
           </section>
-          <div className="hidden lg:block">{summary}</div>
+          {!paying && <div className="hidden lg:block">{summary}</div>}
         </div>
       </main>
       <footer className="border-t border-navy/10 px-4 py-6 text-sm text-navy/70">
