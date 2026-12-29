@@ -6,10 +6,9 @@ import { useSiteSettings } from '../settings/SiteSettingsContext'
 import { SettingsSkeleton } from './Skeleton'
 
 const links = [
-  { href: '/#ensino-medio-online', label: 'Ensino Médio' },
-  { href: '/#beneficios', label: 'Benefícios' },
   { href: '/#etapas', label: 'Etapas de ensino' },
   { href: '/#como-funciona', label: 'Como funciona' },
+  { href: '/#ensino-medio-online', label: 'Ensino Médio' },
   { href: '/#faq', label: 'Dúvidas' },
   { href: '/aluno', label: 'Área do aluno' },
 ]
