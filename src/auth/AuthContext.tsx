@@ -67,6 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile(null)
         return
       }
+      // Ao trocar de conta, o perfil anterior não pode decidir qual área abrir.
+      setProfile((current) => (current?.id === next.user.id ? current : null))
       void loadProfile(next.user.id).then((p) => {
         if (alive) setProfile(p)
       })

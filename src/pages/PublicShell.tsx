@@ -13,7 +13,7 @@ export function PublicShell({ title, children, narrow = false }: { title: string
         <div className="container-x flex h-[72px] items-center justify-between gap-3">
           <Logo />
           <Link to="/entrar" className="btn-touch flex items-center gap-1.5 text-sm font-semibold text-white/80 hover:text-white">
-            <UserRound className="h-4 w-4 text-sun" aria-hidden /> Entrar
+            <UserRound className="h-4 w-4 text-sun" aria-hidden /> <span className="sm:hidden">Entrar</span><span className="hidden sm:inline">Área do aluno</span>
           </Link>
         </div>
       </header>

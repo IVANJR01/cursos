@@ -33,7 +33,7 @@ export function StudentFinance() {
   }
 
   return (
-    <StudentShell title="Financeiro">
+    <StudentShell title="Meus pagamentos">
       {enrollments.filter((row) => (row.status === 'aguardando_pagamento' || row.status === 'pagamento_em_analise') && slugs[row.course_id]).map((row) => (
         <p key={row.id} className="mb-3">
           <Link to={`/matricula/${slugs[row.course_id]}`} className="font-bold text-electric">Retomar pagamento</Link>

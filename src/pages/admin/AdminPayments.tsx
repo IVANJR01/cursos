@@ -135,7 +135,7 @@ export function AdminPayments() {
   const courseName = useMemo(() => Object.fromEntries(courses.map((course) => [course.id, course.title])), [courses])
 
   if (profile?.role !== 'admin') {
-    return <AdminShell title="Pagamentos"><p className="text-navy/70">Somente administrador gerencia as formas de pagamento.</p></AdminShell>
+    return <AdminShell title="Formas de pagamento"><p className="text-navy/70">Somente administrador gerencia as formas de pagamento.</p></AdminShell>
   }
 
   const startCreate = (type: PaymentMethodType) => {
@@ -146,7 +146,7 @@ export function AdminPayments() {
       provider_name: type === 'external_link' ? 'Mercado Pago Link' : type === 'mercadopago_api' ? 'Mercado Pago' : '',
       button_label: type === 'external_link' ? 'Pagar agora' : type === 'pix_manual' ? 'Já paguei, enviar comprovante' : type === 'whatsapp_manual' ? 'Falar no WhatsApp' : 'Pagar com Mercado Pago',
       instructions: type === 'external_link'
-        ? 'Depois de pagar, volte a esta página. Abrir o link ou retornar dele não aprova a matrícula. A equipe confere o pagamento em Financeiro.'
+        ? 'Depois de pagar, volte a esta página. Abrir o link ou retornar dele não aprova a matrícula. A equipe confere o pagamento em Recebimentos.'
         : type === 'pix_manual'
           ? 'Pague o valor da oferta e envie o comprovante. A matrícula só é liberada depois da conferência.'
           : '',
@@ -247,7 +247,7 @@ export function AdminPayments() {
   }
 
   return (
-    <AdminShell title="Pagamentos">
+    <AdminShell title="Formas de pagamento">
       <p className="mb-3 rounded-2xl bg-white p-3 text-xs text-navy/70 shadow-card">
         Segredos de API, como access token e webhook, ficam só em Supabase Secrets. Esta tela não recebe nem grava essas chaves.
       </p>
@@ -259,7 +259,7 @@ export function AdminPayments() {
       )}
       <div className="mb-4 flex flex-wrap gap-2">
         <Link to="/admin/configuracoes" className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-bold">Configurações</Link>
-        <Link to="/admin/financeiro" className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-bold">Financeiro</Link>
+        <Link to="/admin/financeiro" className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-bold">Recebimentos</Link>
       </div>
       {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
       {message && <p className="mb-3 text-sm text-navy/70">{message}</p>}
@@ -268,7 +268,7 @@ export function AdminPayments() {
         <button type="button" className="font-extrabold text-navy" onClick={() => setGuideOpen((open) => !open)}>Como conectar</button>
         {guideOpen && (
           <div className="mt-3 space-y-2 text-sm text-navy/80">
-            <p>Link externo: o aluno abre o checkout da plataforma e a equipe aprova ou recusa em Financeiro. Voltar do link não libera a matrícula.</p>
+            <p>Link externo: o aluno abre o checkout da plataforma e a equipe aprova ou recusa em Recebimentos. Voltar do link não libera a matrícula.</p>
             <p>API automática: o Mercado Pago confirma pelo webhook. MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET entram com supabase secrets set, nunca neste formulário.</p>
             <p>{CONNECT_GUIDE[draft.provider_name] ?? CONNECT_GUIDE.Outro}</p>
           </div>

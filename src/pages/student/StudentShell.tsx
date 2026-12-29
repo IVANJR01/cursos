@@ -7,36 +7,35 @@ const links = [
   { to: '/aluno', label: 'Início', end: true },
   { to: '/aluno/documentos', label: 'Documentos' },
   { to: '/aluno/simulados', label: 'Simulados' },
-  { to: '/aluno/prova', label: 'Prova' },
-  { to: '/aluno/certificado', label: 'Certificado' },
-  { to: '/aluno/financeiro', label: 'Financeiro' },
-  { to: '/aluno/suporte', label: 'Suporte' },
+  { to: '/aluno/financeiro', label: 'Pagamentos' },
+  { to: '/aluno/suporte', label: 'Ajuda' },
 ]
 
 export function StudentShell({ title, children }: { title: string; children: ReactNode }) {
-  const { signOut } = useAuth()
+  const { profile, signOut } = useAuth()
+  const firstName = profile?.full_name.trim().split(/\s+/)[0]
   return (
     <div className="min-h-screen bg-mist">
-      <header className="relative overflow-hidden bg-navy px-4 pb-4 pt-4 text-white">
-        <div className="absolute -top-24 left-1/2 h-56 w-[600px] -translate-x-1/2 rounded-full bg-electric/25 blur-[90px]" aria-hidden />
-        <div className="relative mx-auto flex max-w-5xl items-center justify-between gap-3">
-          <Logo />
-          <button type="button" className="btn-touch rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/85 hover:border-sun hover:text-sun" onClick={() => void signOut()}>Sair</button>
+      <header className="border-b border-navy/10 bg-white px-4 pt-4">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+          <Logo light={false} />
+          <button type="button" className="btn-touch rounded-xl border border-navy/15 px-4 text-sm font-semibold text-navy hover:border-electric hover:text-electric" onClick={() => void signOut()}>Sair</button>
         </div>
-        <nav className="relative mx-auto mt-5 flex max-w-5xl gap-2 overflow-x-auto pb-1" aria-label="Área do aluno">
+        <p className="mx-auto mt-4 max-w-3xl text-sm text-navy/65">Área do aluno{firstName ? ` · Olá, ${firstName}` : ''}</p>
+        <nav className="mx-auto mt-1 flex max-w-3xl gap-1 overflow-x-auto" aria-label="Área do aluno">
           {links.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
               end={link.end}
-              className={({ isActive }) => `whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold ${isActive ? 'bg-sun text-navy' : 'bg-white/10 text-white'}`}
+              className={({ isActive }) => `btn-touch flex items-center whitespace-nowrap border-b-[3px] px-3 text-sm font-semibold ${isActive ? 'border-electric text-electric' : 'border-transparent text-navy/70 hover:text-navy'}`}
             >
               {link.label}
             </NavLink>
           ))}
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <main className="mx-auto max-w-3xl px-4 py-8">
         <h1 className="text-3xl font-extrabold text-navy">{title}</h1>
         <div className="mt-6">{children}</div>
       </main>
