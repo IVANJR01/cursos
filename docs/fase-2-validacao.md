@@ -15,7 +15,7 @@ O projeto antigo `tolcsfxneewrxjoyweap` não foi alterado. O projeto novo ainda 
 
 1. **Mobile e desktop.** Abra `/` em largura de celular e de desktop. Hero, benefícios, etapas, como funciona, urgência, FAQ, CTA final e botão de atendimento aparecem. A seção de depoimentos fica oculta enquanto não houver depoimento publicado com consentimento.
 2. **UTMs.** Entre em `/?utm_source=teste&utm_medium=cpc&utm_campaign=fase2&fbclid=abc&gclid=xyz`. Depois navegue para `/cursos/ensino-medio` e `/matricula/ensino-medio`. No console, `sessionStorage.getItem('tse-attribution')` mantém os mesmos valores.
-3. **Lead anônimo.** Envie o formulário de `/#contato` sem login. A linha deve existir em `leads` para a equipe, com etapa, `course_slug` e UTMs. Com a chave pública e sem login, `select` em `leads` deve falhar ou voltar vazio.
+3. **Lead anônimo.** Envie o formulário do botão “Falar com um consultor” sem login. A linha deve existir em `leads` para a equipe, com etapa, `course_slug` e UTMs. Com a chave pública e sem login, `select` em `leads` deve falhar ou voltar vazio.
 4. **WhatsApp vazio.** Com `site_settings.whatsapp_number` vazio, o formulário grava o lead e mostra “Atendimento registrado”, sem abrir `wa.me/`.
 5. **Instituição vazia.** Com nome, CNPJ, ato ou modalidade vazios, a home não mostra CNPJ fictício nem promete certificado garantido, 24h ou aprovação automática.
 6. **Preço zero.** Com `offers.price_cents = 0` ou sem Pix/cartão configurado, `/`, `/cursos` e `/cursos/:slug` não mostram `R$ 0,00` nem checkout. O CTA vai para o formulário.
