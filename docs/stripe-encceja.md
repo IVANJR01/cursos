@@ -11,7 +11,7 @@ Tudo nasce desligado: o curso não está publicado e `site_settings.stripe_ready
 ## Para testar
 
 1. Rodar `supabase/migrations/20261229130000_stripe_encceja.sql` no projeto `jyxutxxdhmtphjdptkfd`.
-2. Publicar as funções `create-stripe-checkout` (com JWT) e `stripe-webhook` (sem JWT).
+2. Publicar as funções `create-stripe-checkout` e `stripe-webhook`, as duas com "Verify JWT with legacy secret" desligado: a primeira confere o login com `auth.getUser()`, a segunda confere a assinatura da Stripe. (Feito em 29/12/2026.)
 3. Em Supabase > Edge Functions > Secrets: `STRIPE_SECRET_KEY` (de teste), `STRIPE_WEBHOOK_SECRET` e `SITE_URL`. O dono da conta cola as chaves.
 4. Na Stripe, em modo de teste, criar o webhook para `https://jyxutxxdhmtphjdptkfd.supabase.co/functions/v1/stripe-webhook` com `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired` e `charge.refunded`.
 5. Ligar `stripe_ready` e publicar o curso só durante o teste.

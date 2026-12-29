@@ -5,8 +5,10 @@ verify_jwt = true
 [functions.mp-webhook]
 verify_jwt = false
 
+# O login do projeto usa ES256; a trava antiga só aceita o segredo legado.
+# A própria função confere o aluno com auth.getUser().
 [functions.create-stripe-checkout]
-verify_jwt = true
+verify_jwt = false
 
 [functions.stripe-webhook]
 verify_jwt = false
