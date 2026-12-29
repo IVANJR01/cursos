@@ -57,10 +57,8 @@ export function Footer({ onOpenCookies }: { onOpenCookies: () => void }) {
         </nav>
       </div>
       <div className="container-x mt-8 border-t border-white/10 pt-6 text-xs text-white/45">
-        © {new Date().getFullYear()} {settings.brand_name}.{' '}
-        {institutionReady
-          ? `Certificação: ${settings.certifying_institution_name}, CNPJ ${settings.cnpj}. ${settings.authorization_act}.`
-          : 'Este site presta orientação e encaminhamento. Não emite certificados.'}
+        © {new Date().getFullYear()} {settings.brand_name}.
+        {institutionReady && ` Certificação: ${settings.certifying_institution_name}, CNPJ ${settings.cnpj}. ${settings.authorization_act}.`}
       </div>
     </footer>
   )
