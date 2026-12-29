@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Lock, Quote, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Lock, Quote } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { usePresell } from '../catalog/PresellContext'
 import { Logo } from '../components/Header'
@@ -9,7 +9,7 @@ import { courseSlugFromStage } from '../lib/conversion'
 import {
   CONTACT_STEP, IDADES, OBJETIVOS, PREPAROS, QUESTIONS, RECEIOS, RESULT_STEP, SITUACOES,
   canGoToCheckout, furthestStep, journeySource, journeyWhatsAppMessage, loadAnswers, stageFor, storeAnswers,
-  type Answers, type Receio,
+  type Answers,
 } from '../lib/journey'
 import { saveLead } from '../lib/leads'
 import { supabaseConfigured } from '../lib/supabase'
@@ -17,7 +17,6 @@ import { trackJourneyStep, trackLead } from '../lib/tracking'
 import { useTestimonials } from '../lib/useTestimonials'
 import { isValidWhatsApp, maskWhatsApp } from '../lib/validators'
 import { getWhatsAppLink } from '../lib/whatsapp'
-import { useSiteSettings } from '../settings/SiteSettingsContext'
 
 const CONSENT_TEXT = 'Autorizo o contato pelo WhatsApp sobre as minhas respostas e concordo com a Política de Privacidade (LGPD).'
 
@@ -56,14 +55,7 @@ function Options<T extends string>({ items, selected, onPick }: {
   )
 }
 
-const REASSURE: Record<Receio, { t: string; d: string }> = {
-  golpe: { t: 'Você tem razão em desconfiar', d: 'Antes de pagar, peça o nome, o CNPJ e a autorização da instituição e confira nos canais oficiais.' },
-  prova: { t: 'Dá para ir com calma', d: 'Antes de se matricular, você entende como é a avaliação e tira suas dúvidas com uma pessoa.' },
-  tempo: { t: 'Comece pelo celular', d: 'Pergunte quanto tempo cada etapa pede e veja se cabe na sua rotina antes de decidir.' },
-  dinheiro: { t: 'Preço claro antes de tudo', d: 'Você fica sabendo o valor e as formas de pagamento antes de pagar qualquer coisa.' },
-}
-
-function plan(stage: string) {
+function plan(stage: string): { title: string; short: string; steps: string[] } {
   if (stage === 'Ensino Médio') {
     return {
       title: 'seu caminho é o Ensino Médio',
@@ -75,7 +67,7 @@ function plan(stage: string) {
     return {
       title: 'seu primeiro passo é o Ensino Fundamental',
       short: 'Seu primeiro passo é o Ensino Fundamental',
-      steps: ['Procure seu histórico na última escola em que estudou.', 'Conheça as opções gratuitas: a EJA da rede pública e a prova do Encceja, do governo.', 'Com o Fundamental resolvido, siga para o Ensino Médio.'],
+      steps: [],
     }
   }
   return {
@@ -87,7 +79,6 @@ function plan(stage: string) {
 
 function Result({ answers }: { answers: Answers }) {
   const { prep, loading } = usePresell()
-  const { settings, institutionReady } = useSiteSettings()
   const testimonials = useTestimonials()
   const stage = stageFor(answers.situacao)
   const byStage = plan(stage)
@@ -97,8 +88,8 @@ function Result({ answers }: { answers: Answers }) {
   // Quem já decidiu se preparar vê só a oferta: menos texto antes do botão.
   const offerOnly = Boolean(checkout) && !examPath
   const steps = examPath ? EXAM_STEPS : byStage.steps
+  const showExamLink = answers.preparo !== 'preparar' && Boolean(stage)
   const wa = getWhatsAppLink(journeyWhatsAppMessage(answers))
-  const reassure = REASSURE[answers.receio ?? 'golpe']
   const objetivo = OBJETIVOS.find((x) => x.id === answers.objetivo)
   const proofs = [...testimonials].sort((a, b) => Number(b.etapa === stage) - Number(a.etapa === stage)).slice(0, 2)
 
@@ -109,14 +100,14 @@ function Result({ answers }: { answers: Answers }) {
         {objetivo && <p className="mt-2 text-base text-navy/70">Seu objetivo: <strong className="text-navy">{objetivo.frase}</strong>.</p>}
       </div>
 
-      {!offerOnly && <ol className={`${card} space-y-4`}>
+      {!offerOnly && (steps.length > 0 || showExamLink) && <ol className={`${card} space-y-4`}>
         {steps.map((text, i) => (
           <li key={text} className="flex gap-3 text-base leading-snug text-navy/80">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy text-sm font-extrabold text-sun">{i + 1}</span>
             <span className="pt-1">{text}</span>
           </li>
         ))}
-        {answers.preparo !== 'preparar' && stage && (
+        {showExamLink && (
           <li>
             <a href={ENCCEJA_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackJourneyStep('ver-encceja')} className="btn-dark w-full">
               Ver o site oficial da prova <ArrowRight className="h-5 w-5" aria-hidden />
@@ -124,17 +115,6 @@ function Result({ answers }: { answers: Answers }) {
           </li>
         )}
       </ol>}
-
-      {!offerOnly && <div className={`${card} flex gap-3`}>
-        <ShieldCheck className="h-6 w-6 shrink-0 text-electric" aria-hidden />
-        <div>
-          <h2 className="text-lg font-bold text-navy">{reassure.t}</h2>
-          <p className="mt-1 text-base leading-snug text-navy/75">{reassure.d}</p>
-          {institutionReady && stage === 'Ensino Médio' && (
-            <p className="mt-2 text-sm text-navy/70">Instituição: {settings.certifying_institution_name}. CNPJ {settings.cnpj}. {settings.authorization_act}.</p>
-          )}
-        </div>
-      </div>}
 
       {proofs.map((item) => (
         <figure key={item.nome + item.texto} className={card}>
@@ -306,7 +286,7 @@ export function Journey() {
               <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
                 <div>
                   <h1 tabIndex={-1} data-step-title className={heading}>{plan(stage).short}</h1>
-                  <p className="mt-2 text-base text-navy/70">Diga com quem estamos falando para ver o passo a passo.</p>
+                  <p className="mt-2 text-base text-navy/70">Diga com quem estamos falando para ver o resultado.</p>
                 </div>
                 <div className={`${card} space-y-4`}>
                   <label className="block text-base font-semibold text-navy">
@@ -318,7 +298,7 @@ export function Journey() {
                     <input className="field" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="(DD) 9XXXX-XXXX" value={answers.telefone ?? ''} onChange={(e) => { setError(''); update({ telefone: maskWhatsApp(e.target.value) }) }} />
                   </label>
                   {error && <p role="alert" className="text-base font-semibold text-red-700">{error}</p>}
-                  <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? 'Salvando…' : 'Ver meu passo a passo'}</button>
+                  <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? 'Salvando…' : 'Ver meu resultado'}</button>
                   <p className="flex gap-2 text-sm leading-snug text-navy/70">
                     <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                     <span>Ao continuar: {CONSENT_TEXT} <Link to="/privacidade" className="font-semibold text-electric underline">Ler a política</Link></span>
