@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { OfferPrice } from '../components/OfferPrice'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
-import { checkoutDisplayOpen, formatOfferPrice } from '../lib/checkout'
-import { parseCheckoutMethods } from '../lib/paymentMethods'
+import { checkoutDisplayOpen } from '../lib/checkout'
+import { hasInstallments, parseCheckoutMethods } from '../lib/paymentMethods'
 import { supabase } from '../lib/supabase'
 import { PublicShell } from './PublicShell'
 
@@ -20,6 +21,7 @@ export function CourseDetail() {
   const [course, setCourse] = useState<Course | null>(null)
   const [checkout, setCheckout] = useState<Checkout | null>(null)
   const [methodCount, setMethodCount] = useState(0)
+  const [installments, setInstallments] = useState(false)
   const [methodsReady, setMethodsReady] = useState(false)
   const [missing, setMissing] = useState(false)
 
@@ -66,7 +68,9 @@ export function CourseDetail() {
         const { data: status } = await supabase.rpc('checkout_status', { p_offer_slug: offer.slug })
         setCheckout(status as Checkout)
         const { data: methodsPayload } = await supabase.rpc('get_checkout_payment_methods', { p_course_id: data.id })
-        setMethodCount(parseCheckoutMethods(methodsPayload).length)
+        const methods = parseCheckoutMethods(methodsPayload)
+        setMethodCount(methods.length)
+        setInstallments(hasInstallments(methods))
       }
       setMethodsReady(true)
     })()
@@ -82,7 +86,6 @@ export function CourseDetail() {
 
   if (!course || !methodsReady) return <PublicShell title="Curso"><p className="rounded-3xl bg-white p-6 shadow-card">Carregando…</p></PublicShell>
 
-  const price = formatOfferPrice(checkout?.price_cents ?? 0)
   const canPay = Boolean(checkout?.checkout_available && checkoutDisplayOpen(checkout.price_cents ?? 0, Array.from({ length: methodCount })))
 
   return (
@@ -90,7 +93,7 @@ export function CourseDetail() {
       <div className="rounded-3xl bg-white p-6 shadow-card sm:p-8">
       {course.stage && <p className="mb-2 text-xs font-bold uppercase tracking-wider text-electric">{stageLabel[course.stage] ?? course.stage}</p>}
       <p className="text-navy/70">{course.summary}</p>
-      <p className="mt-3 font-bold text-navy">{canPay && price ? price : 'Consulte condições'}</p>
+      <div className="mt-3 font-bold text-navy">{canPay && checkout ? <OfferPrice priceCents={checkout.price_cents} installments={installments} /> : 'Consulte condições'}</div>
       {canPay ? (
         <Link to={`/matricula/${course.slug}`} className="btn-primary mt-6">
           Ir para a matrícula

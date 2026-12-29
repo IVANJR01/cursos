@@ -92,3 +92,8 @@ export function methodTypeLabel(type: PaymentMethodType) {
   if (type === 'stripe_checkout') return 'Stripe automática'
   return 'WhatsApp'
 }
+
+/** O curso aceita parcelar no cartão pelo Mercado Pago ao lado da Stripe (hoje, só o preparatório). */
+export function hasInstallments(methods: { method_type: string; ready?: boolean }[]) {
+  return methods.some((method) => method.method_type === 'stripe_checkout') && methods.some((method) => method.method_type === 'mercadopago_api' && method.ready !== false)
+}

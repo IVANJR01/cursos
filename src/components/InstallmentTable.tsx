@@ -1,23 +1,8 @@
-import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
-
-type Installment = { count: number; amount: number; total: number; free: boolean }
-
-const brl = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+import { brl, useInstallmentPlan } from '../lib/useInstallmentPlan'
 
 /** Parcelas que o Mercado Pago informa para esta conta. Sem resposta, ou com outro preço, volta ao aviso simples. */
 export function InstallmentTable({ priceCents, interestFree }: { priceCents: number; interestFree: number }) {
-  const [plan, setPlan] = useState<Installment[] | null>(null)
-
-  useEffect(() => {
-    if (!supabase) return
-    let alive = true
-    void supabase.functions.invoke('create-mp-preference?parcelas=1', { method: 'GET' }).then(({ data }) => {
-      if (!alive) return
-      setPlan(data?.price_cents === priceCents && Array.isArray(data?.installments) ? data.installments : [])
-    })
-    return () => { alive = false }
-  }, [priceCents])
+  const plan = useInstallmentPlan(priceCents)
 
   if (plan === null) return <div role="status" aria-label="Buscando as parcelas" className="mt-3 h-64 animate-pulse rounded-2xl bg-mist" />
   if (plan.length === 0) {

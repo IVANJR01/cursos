@@ -16,6 +16,8 @@ import { captureUtms } from '../lib/utm'
 import { getWhatsAppLink } from '../lib/whatsapp'
 import { Logo } from '../components/Header'
 import { InstallmentTable } from '../components/InstallmentTable'
+import { OfferPrice } from '../components/OfferPrice'
+import { brl, longestInstallment, useInstallmentPlan } from '../lib/useInstallmentPlan'
 import { MaterialNotice, StripePayment } from '../components/StripePayment'
 import { CookieBanner } from '../components/Overlays'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
@@ -164,6 +166,8 @@ export function Enroll() {
   const priceLabel = formatOfferPrice(priceCents)
   const byStripe = methods.some((method) => method.method_type === 'stripe_checkout')
   const installments = byStripe ? methods.find((method) => method.method_type === 'mercadopago_api') : undefined
+  const hasPlan = Boolean(installments)
+  const bestPlan = longestInstallment(useInstallmentPlan(priceCents, hasPlan))
   const step = proofSent || openedExternal || (byStripe && enrollmentId && (alreadyPaid || params.get('retorno') === 'sucesso')) ? 3 : enrollmentId ? 2 : 1
   const locked = !checkoutOpen
   // No pagamento pela Stripe o cartão já mostra curso e valor: o resumo ao lado seria repetido.
@@ -398,7 +402,7 @@ export function Enroll() {
     <aside className="rounded-2xl bg-white p-4 shadow-card lg:sticky lg:top-24">
       <p className="text-xs font-bold uppercase tracking-wider text-electric">Resumo</p>
       <h2 className="mt-2 text-xl font-extrabold text-navy">{courseTitle || 'Curso'}</h2>
-      {priceLabel && checkoutOpen && <p className="mt-2 text-2xl font-extrabold text-navy">{priceLabel}</p>}
+      {priceLabel && checkoutOpen && <div className="mt-2"><OfferPrice priceCents={priceCents} installments={hasPlan} large={false} /></div>}
       {!priceLabel && <p className="mt-2 text-sm text-navy/70">Consulte condições com o atendimento.</p>}
       <ol className="mt-4 space-y-2 text-sm text-navy/75">
         <li className={step >= 1 ? 'font-bold text-navy' : ''}>1. Seus dados</li>
@@ -406,7 +410,7 @@ export function Enroll() {
         <li className={step >= 3 ? 'font-bold text-navy' : ''}>3. {byStripe ? 'Confirmação' : 'Comprovante e próximo passo'}</li>
       </ol>
     </aside>
-  ), [byStripe, checkoutOpen, courseTitle, priceLabel, step])
+  ), [byStripe, checkoutOpen, courseTitle, hasPlan, priceCents, priceLabel, step])
 
   return (
     <div className="min-h-screen bg-mist">
@@ -436,7 +440,14 @@ export function Enroll() {
         <div className={`mb-4 lg:hidden ${paying ? 'hidden' : ''}`}>
           <button type="button" className="btn-touch flex w-full items-center justify-between rounded-2xl bg-white px-4 font-bold text-navy shadow-card" onClick={() => setSummaryOpen((v) => !v)} aria-expanded={summaryOpen}>
             <span>{courseTitle || 'Resumo do pedido'}</span>
-            <span>{priceLabel && checkoutOpen ? priceLabel : 'Ver resumo'}</span>
+            <span className="py-2 text-right">
+              {!priceLabel || !checkoutOpen ? 'Ver resumo' : !bestPlan ? priceLabel : (
+                <>
+                  <span className="block whitespace-nowrap">{bestPlan.count}x de {brl(bestPlan.amount)}</span>
+                  <span className="block whitespace-nowrap text-xs text-navy/70">ou {priceLabel} à vista</span>
+                </>
+              )}
+            </span>
           </button>
           {summaryOpen && <div className="mt-2">{summary}</div>}
         </div>
@@ -598,8 +609,7 @@ export function Enroll() {
                     return (
                       <div key="parcelar" className="rounded-2xl bg-white p-4 shadow-card sm:p-6">
                         <p className="text-sm text-navy/70">{courseTitle}</p>
-                        <p className="text-3xl font-extrabold text-navy">{priceLabel}</p>
-                        <p className="mt-1 font-bold text-navy">em até {method.max_installments ?? 12}x no cartão de crédito</p>
+                        <OfferPrice priceCents={priceCents} installments />
                         <InstallmentTable priceCents={priceCents} interestFree={Number(method.public_config.interest_free ?? 0)} />
                         <button type="button" disabled={busy} onClick={() => void payMercadoPago()} className="btn-primary mt-4 w-full disabled:opacity-60">
                           {busy ? 'Aguarde…' : 'Continuar para o cartão'}
