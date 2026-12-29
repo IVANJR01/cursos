@@ -1,8 +1,9 @@
 import { formatOfferPrice } from '../lib/checkout'
 import { brl, longestInstallment, useInstallmentPlan } from '../lib/useInstallmentPlan'
 
-/** Parcela em destaque, com o preço à vista e o total parcelado sempre junto. Sem as parcelas, mostra só o preço à vista. */
-export function OfferPrice({ priceCents, installments, dark = false, large = true }: { priceCents: number; installments: boolean; dark?: boolean; large?: boolean }) {
+/** Parcela em destaque, com o preço à vista sempre junto. Sem as parcelas, mostra só o preço à vista.
+ *  compact tira o total parcelado: só use onde a tela seguinte, antes de pagar, mostra esse total. */
+export function OfferPrice({ priceCents, installments, dark = false, large = true, compact = false }: { priceCents: number; installments: boolean; dark?: boolean; large?: boolean; compact?: boolean }) {
   const plan = useInstallmentPlan(priceCents, installments)
   const best = longestInstallment(plan)
   const price = formatOfferPrice(priceCents)
@@ -16,8 +17,8 @@ export function OfferPrice({ priceCents, installments, dark = false, large = tru
   return (
     <div>
       <p className={main}><span className="text-xl">{best.count}x de</span> <span className="whitespace-nowrap">{brl(best.amount)}</span></p>
-      <p className={`text-base font-bold ${strong}`}>ou {price} à vista</p>
-      <p className={`text-sm ${soft}`}>Total parcelado: {brl(best.total)}{best.free ? ', sem juros' : ', com juros'} <span className="whitespace-nowrap">(cartão Visa)</span></p>
+      <p className={`text-base font-bold ${strong}`}>{compact && !best.free ? 'com juros, ou' : 'ou'} {price} à vista</p>
+      {!compact && <p className={`text-sm ${soft}`}>Total parcelado: {brl(best.total)}{best.free ? ', sem juros' : ', com juros'} <span className="whitespace-nowrap">(cartão Visa)</span></p>}
     </div>
   )
 }

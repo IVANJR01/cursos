@@ -130,7 +130,7 @@ function Result({ answers }: { answers: Answers }) {
         ) : checkout ? (
           <>
             <p className="font-display text-2xl font-extrabold">{checkout.title}</p>
-            <div className="mt-1"><OfferPrice priceCents={checkout.priceCents} installments={checkout.installments} dark /></div>
+            <div className="mt-1"><OfferPrice priceCents={checkout.priceCents} installments={checkout.installments} dark compact /></div>
             <Link to={`/matricula/${checkout.slug}`} onClick={() => trackJourneyStep('ir-para-matricula')} className="btn-primary mt-4 w-full">
               {examPath ? 'Quero me preparar' : 'Fazer minha matrícula'} <ArrowRight className="h-5 w-5" />
             </Link>
