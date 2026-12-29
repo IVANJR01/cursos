@@ -574,7 +574,7 @@ export function Enroll() {
                         <button type="button" disabled={busy} onClick={() => void payMercadoPago()} className="btn-touch w-full rounded-2xl border-2 border-electric px-4 font-bold text-electric disabled:opacity-60">
                           {busy ? 'Aguarde…' : `Parcelar em até ${method.max_installments ?? 12}x no cartão`}
                         </button>
-                        <p className="mt-2 text-xs text-navy/70">{free > 1 ? `Até ${free}x sem juros. Acima disso, com juros. ` : ''}Você paga na página do Mercado Pago.</p>
+                        <p className="mt-2 text-xs text-navy/70">{free > 1 ? `Até ${free}x sem juros. Acima disso, com juros. Você paga na página do Mercado Pago.` : 'Você paga na página do Mercado Pago e vê o valor de cada parcela antes de confirmar.'}</p>
                       </div>
                     )
                   }

@@ -232,6 +232,10 @@ test('Stripe sells only the exam prep course and confirms it from the server', a
   assert.deepEqual(await methods('preparatorio-encceja'), ['stripe_checkout'])
   await db.exec(`update public.site_settings set mercadopago_prep_ready = true, mercadopago_ready = false where id = 1`)
   assert.deepEqual(await methods('preparatorio-encceja'), ['stripe_checkout', 'mercadopago_api'])
+  const free = async () => (await as('anon', null, `select public.get_checkout_payment_methods((select id from public.courses where slug = 'preparatorio-encceja')) r`)).r.methods[1].public_config.interest_free
+  assert.equal(await free(), 0)
+  await db.exec(`update public.site_settings set mercadopago_interest_free = 2 where id = 1`)
+  assert.equal(await free(), 2)
   assert.ok(!(await methods('ensino-medio')).includes('mercadopago_api'))
   await db.exec(`update public.site_settings set mercadopago_prep_ready = false, mercadopago_ready = true where id = 1`)
   assert.ok(!(await methods('ensino-medio')).includes('stripe_checkout'))
