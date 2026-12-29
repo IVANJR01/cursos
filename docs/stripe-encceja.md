@@ -15,5 +15,7 @@ Tudo nasce desligado: o curso não está publicado e `site_settings.stripe_ready
 3. Em Supabase > Edge Functions > Secrets: `STRIPE_SECRET_KEY` (de teste), `STRIPE_WEBHOOK_SECRET` e `SITE_URL`. O dono da conta cola as chaves.
 4. Na Stripe, em modo de teste, criar o webhook para `https://jyxutxxdhmtphjdptkfd.supabase.co/functions/v1/stripe-webhook` com `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired` e `charge.refunded`.
 5. Ligar `stripe_ready` e publicar o curso só durante o teste.
+6. A versão de teste da Vercel só abre o pagamento se `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` valerem também para `Preview`. Voltar para só `Production` depois.
+7. No fim: `stripe_ready = false`, `courses.published = false` e as variáveis só em `Production`.
 
 Uma chave de produção (`sk_live_`) é recusada enquanto `STRIPE_ALLOW_LIVE` não for `true`. Só ligar com os repasses da conta liberados, o material do curso pronto e o sim do dono.
