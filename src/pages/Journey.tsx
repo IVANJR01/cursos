@@ -177,7 +177,7 @@ function Compare({ onPick, onNext }: { onPick: (id: Caminho) => void; onNext: ()
         {(['pronto', 'estudar'] as const).map((id) => (
           <button key={id} type="button" onClick={() => onPick(id)} className="flex flex-col rounded-3xl bg-navy p-4 text-left text-white shadow-card sm:p-5">
             <span className="text-base font-bold leading-snug">{VALUE_TEXT[id].t}</span>
-            <span className="mt-2 font-display text-xl font-extrabold text-sun sm:text-3xl">{formatOfferPrice(VALORES[id]) ?? 'Valor a definir'}</span>
+            <span className="mt-2 whitespace-nowrap font-display text-base font-extrabold text-sun min-[360px]:text-xl sm:text-3xl">{formatOfferPrice(VALORES[id]) ?? 'Valor a definir'}</span>
             <span className="mt-2 text-sm leading-snug text-white/80">{VALUE_TEXT[id].d}</span>
             <span className="mt-auto flex items-center gap-1 pt-4 text-base font-bold text-sun">Escolher <ArrowRight className="h-4 w-4" /></span>
           </button>
