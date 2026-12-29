@@ -108,7 +108,7 @@ export function Hero() {
             </button>
           </div>
           <p className="mt-3 text-center text-sm font-medium text-white/75 sm:text-left">
-            4 perguntas rápidas para saber o seu caminho. Sem compromisso.
+            5 perguntas rápidas para saber o seu caminho. Sem compromisso.
           </p>
         </div>
 

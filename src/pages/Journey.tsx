@@ -7,7 +7,7 @@ import { WhatsAppIcon } from '../components/ui'
 import { formatOfferPrice } from '../lib/checkout'
 import { courseSlugFromStage } from '../lib/conversion'
 import {
-  CONTACT_STEP, IDADES, OBJETIVOS, RECEIOS, RESULT_STEP, SITUACOES,
+  CONTACT_STEP, IDADES, OBJETIVOS, PREPAROS, QUESTIONS, RECEIOS, RESULT_STEP, SITUACOES,
   canGoToCheckout, furthestStep, journeySource, journeyWhatsAppMessage, loadAnswers, stageFor, storeAnswers,
   type Answers, type Receio,
 } from '../lib/journey'
@@ -24,7 +24,11 @@ const CONSENT_TEXT = 'Autorizo o contato pelo WhatsApp sobre as minhas respostas
 /** Prévia da Vercel sem banco: dá para ver o percurso inteiro sem gravar ninguém. */
 const TEST_BUILD = __VERCEL_PREVIEW__ && !supabaseConfigured
 
-const heading = 'text-[1.7rem] font-extrabold leading-tight text-navy outline-none sm:text-4xl'
+const ENCCEJA_URL = 'https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/encceja'
+const EXAM_STEPS = ['Acompanhe no site do Inep quando abrem as inscrições do Encceja.', 'Faça sua inscrição no site oficial. É gratuita.', 'Passando na prova, peça o certificado ao órgão que você escolher na inscrição.']
+const PREP_STEPS = ['Confira o valor e faça sua matrícula aqui embaixo.', 'Estude com o material do curso, assim que a equipe liberar.', 'Faça sua inscrição gratuita no Encceja e vá para a prova.']
+
+const heading = 'text-[1.7rem] font-extrabold leading-tight text-navy outline-none sm:text-4xl focus-visible:ring-0 focus-visible:ring-offset-0'
 const card = 'rounded-3xl bg-white p-5 shadow-card sm:p-6'
 
 function Options<T extends string>({ items, selected, onPick }: {
@@ -83,13 +87,15 @@ function plan(stage: string) {
 }
 
 function Result({ answers }: { answers: Answers }) {
-  const { courses, loading } = usePresell()
+  const { prep, loading } = usePresell()
   const { settings, institutionReady } = useSiteSettings()
   const testimonials = useTestimonials()
   const stage = stageFor(answers.situacao)
-  const { title, steps } = plan(stage)
-  const medio = courses.find((course) => course.stage === 'medio' && course.checkoutAvailable)
-  const checkout = canGoToCheckout(answers) ? medio : undefined
+  const byStage = plan(stage)
+  const examPath = answers.preparo !== 'preparar' && stage === 'Ensino Médio'
+  const title = byStage.title
+  const checkout = canGoToCheckout(answers) && prep?.checkoutAvailable ? prep : undefined
+  const steps = examPath ? EXAM_STEPS : checkout ? PREP_STEPS : byStage.steps
   const price = checkout ? formatOfferPrice(checkout.priceCents) : null
   const wa = getWhatsAppLink(journeyWhatsAppMessage(answers))
   const reassure = REASSURE[answers.receio ?? 'golpe']
@@ -110,6 +116,13 @@ function Result({ answers }: { answers: Answers }) {
             <span className="pt-1">{text}</span>
           </li>
         ))}
+        {answers.preparo !== 'preparar' && stage && (
+          <li>
+            <a href={ENCCEJA_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackJourneyStep('ver-encceja')} className="btn-dark w-full">
+              Ver o site oficial da prova <ArrowRight className="h-5 w-5" aria-hidden />
+            </a>
+          </li>
+        )}
       </ol>
 
       <div className={`${card} flex gap-3`}>
@@ -136,10 +149,12 @@ function Result({ answers }: { answers: Answers }) {
           <p className="text-base text-white/80">Carregando o próximo passo…</p>
         ) : checkout ? (
           <>
-            <p className="text-lg font-bold">Falta pouco: agora é a matrícula</p>
+            <p className="text-lg font-bold">{examPath ? 'Quer estudar antes da prova?' : 'Prepare-se para a prova'}</p>
+            <p className="mt-1 text-base text-white/80">{checkout.title}</p>
             {price && <p className="mt-1 font-display text-3xl font-extrabold text-sun">{price}</p>}
+            <p className="mt-1 text-sm text-white/75">Prepara para o Encceja. Não inclui certificado.</p>
             <Link to={`/matricula/${checkout.slug}`} onClick={() => trackJourneyStep('ir-para-matricula')} className="btn-primary mt-4 w-full">
-              Fazer minha matrícula <ArrowRight className="h-5 w-5" />
+              {examPath ? 'Quero me preparar' : 'Fazer minha matrícula'} <ArrowRight className="h-5 w-5" />
             </Link>
           </>
         ) : wa ? (
@@ -239,7 +254,7 @@ export function Journey() {
       <header className="bg-navy">
         <div className="mx-auto flex h-16 w-full max-w-xl items-center justify-between px-4">
           <Logo />
-          {step < RESULT_STEP && !underage && <p className="text-sm font-semibold text-white/80">{step < CONTACT_STEP ? `${step} de 4` : 'Última etapa'}</p>}
+          {step < RESULT_STEP && !underage && <p className="text-sm font-semibold text-white/80">{step < CONTACT_STEP ? `${step} de ${QUESTIONS}` : 'Última etapa'}</p>}
         </div>
         <div className="h-1.5 bg-white/10" aria-hidden>
           <div className="h-full bg-sun transition-all duration-300" style={{ width: `${underage ? 100 : ((step - 1) / (RESULT_STEP - 1)) * 100}%` }} />
@@ -281,6 +296,12 @@ export function Journey() {
                 <h1 tabIndex={-1} data-step-title className={heading}>O que mais preocupa você hoje?</h1>
                 <p className="mt-2 text-base text-navy/70">Pode ser sincero. Isso ajuda a equipe a atender você melhor.</p>
                 <Options items={RECEIOS} selected={answers.receio} onPick={(receio) => pick({ receio })} />
+              </>
+            )}
+            {step === QUESTIONS && (
+              <>
+                <h1 tabIndex={-1} data-step-title className={heading}>O que você quer fazer agora?</h1>
+                <Options items={PREPAROS} selected={answers.preparo} onPick={(preparo) => pick({ preparo })} />
               </>
             )}
             {step === CONTACT_STEP && (
