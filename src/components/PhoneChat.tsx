@@ -1,4 +1,5 @@
-import { CheckCheck, ChevronLeft, GraduationCap, Phone, Video } from 'lucide-react'
+import { CheckCheck, ChevronLeft, Phone, Video } from 'lucide-react'
+import logo from '../assets/logo-3m-cursos.webp'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
 
 type Msg = { from: 'me' | 'them'; text: string; time: string }
@@ -21,8 +22,8 @@ export function PhoneChat() {
           {/* topo do WhatsApp */}
           <div className="flex items-center gap-2 bg-[#1F2C34] px-3 pb-3 pt-11 text-white">
             <ChevronLeft className="h-5 w-5 text-white/70" />
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-electric to-electric-600">
-              <GraduationCap className="h-5 w-5 text-sun" />
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy">
+              <img src={logo} alt="" className="h-7 w-auto" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{settings.brand_name}</p>

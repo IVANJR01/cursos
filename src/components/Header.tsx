@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { GraduationCap, Instagram, Menu, X } from 'lucide-react'
+import { Instagram, Menu, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import logo from '../assets/logo-3m-cursos.webp'
 import { safeHttpUrl } from '../lib/safeContent'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
 import { SettingsSkeleton } from './Skeleton'
@@ -17,9 +18,7 @@ export function Logo({ light = true }: { light?: boolean }) {
   if (loading) return <SettingsSkeleton />
   return (
     <Link to="/" className="flex items-center gap-2.5" aria-label={settings.brand_name}>
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-electric to-electric-600 shadow-blue">
-        <GraduationCap className="h-5 w-5 text-sun" />
-      </span>
+      <img src={logo} alt="" width={141} height={160} className="h-12 w-auto shrink-0" />
       <span className={`max-w-[11.5rem] truncate font-display text-[15px] font-extrabold leading-none sm:max-w-none sm:text-[17px] ${light ? 'text-white' : 'text-navy'}`}>
         {settings.brand_name}
       </span>
