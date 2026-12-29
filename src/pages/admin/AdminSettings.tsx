@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import {
   institutionalProofPublicUrl,
@@ -9,6 +9,7 @@ import {
 } from '../../lib/institutionalProofs'
 import { supabase } from '../../lib/supabase'
 import { AdminShell } from './AdminShell'
+import { Card, Notice, outline, solid } from './ui'
 
 type Settings = {
   site_name: string
@@ -45,7 +46,10 @@ export function AdminSettings() {
   const { profile } = useAuth()
   const [form, setForm] = useState<Settings>(empty)
   const [copy, setCopy] = useState('{}')
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const { hash } = useLocation()
   const [proofs, setProofs] = useState<InstitutionalProof[]>([])
   const [proofTitle, setProofTitle] = useState('')
   const [proofCaption, setProofCaption] = useState('')
@@ -60,42 +64,48 @@ export function AdminSettings() {
 
   useEffect(() => {
     if (!supabase || profile?.role !== 'admin') return
-    void supabase.rpc('admin_get_settings').then(({ data }) => {
-      if (!data) return
+    void supabase.rpc('admin_get_settings').then(({ data, error: loadError }) => {
+      // Sem os valores atuais, salvar apagaria o que já existe.
+      if (loadError || !data) {
+        setError('Não consegui carregar os dados do site. Atualize a página.')
+        return
+      }
       const next = { ...empty, ...(data as Settings) }
       setForm(next)
       setCopy(JSON.stringify(next.presell_copy ?? {}, null, 2))
+      setLoaded(true)
     })
     void loadProofs()
   }, [profile])
 
+  useEffect(() => {
+    if (loaded && hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [loaded, hash])
+
   if (profile?.role !== 'admin') {
-    return <AdminShell title="Configurações"><p className="text-navy/70">Somente administrador altera as configurações.</p></AdminShell>
+    return <AdminShell title="Dados do site"><p className="text-navy/75">Só o administrador muda os dados do site.</p></AdminShell>
   }
 
-  const missing = [
-    !form.whatsapp_number.trim() && 'WhatsApp',
-    !form.certifying_institution_name.trim() && 'instituição certificadora',
-    !form.pix_key.trim() && 'chave Pix',
-  ].filter(Boolean)
-
   const save = async () => {
-    if (!supabase) return
+    if (!supabase || !loaded) return
+    setMessage('')
     let presell: Record<string, string> = {}
     try {
       presell = JSON.parse(copy) as Record<string, string>
     } catch {
-      setMessage('O texto da presell precisa ser um JSON válido.')
+      setError('O campo "Textos da página inicial", em Avançado, está com formato inválido.')
       return
     }
-    const { error } = await supabase.rpc('admin_save_settings', { p_settings: { ...form, presell_copy: presell } })
-    setMessage(error ? error.message : 'Configurações salvas.')
+    // A tela mostra menos campos, mas o envio leva todos para nada se perder.
+    const { error: saveError } = await supabase.rpc('admin_save_settings', { p_settings: { ...form, presell_copy: presell } })
+    setError(saveError?.message ?? '')
+    setMessage(saveError ? '' : 'Dados salvos.')
   }
 
   const field = (key: keyof Settings, label: string, hint?: string) => (
     <label className="block text-sm font-semibold text-navy">{label}
-      <input className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={String(form[key] ?? '')} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
-      {hint && <span className="mt-1 block text-xs font-normal text-navy/55">{hint}</span>}
+      <input className="field" value={String(form[key] ?? '')} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+      {hint && <span className="mt-1 block text-xs font-normal text-navy/70">{hint}</span>}
     </label>
   )
 
@@ -158,64 +168,50 @@ export function AdminSettings() {
     await loadProofs()
   }
 
+  const saveButton = <button type="button" className={`${solid} mt-4`} disabled={!loaded} onClick={() => void save()}>Salvar</button>
+
   return (
-    <AdminShell title="Configurações">
-      {missing.length > 0 && <p className="mb-4 rounded-2xl bg-sun/30 p-3 text-sm text-navy">Campos obrigatórios em branco: {missing.join(', ')}.</p>}
-      <p className="mb-4 text-sm text-navy/70">
-        Formas de pagamento do checkout:{' '}
-        <Link to="/admin/pagamentos" className="font-bold text-electric">abrir Formas de pagamento</Link>
-        . Pix e Mercado Pago desta tela continuam como reserva enquanto a lista nova estiver vazia.
-      </p>
+    <AdminShell title="Dados do site">
+      <div className="sticky top-2 z-10"><Notice error={error} message={message} /></div>
+      <div className="grid gap-5">
+        <Card title="Atendimento">
+          <div className="mt-3 grid gap-3">
+            {field('whatsapp_number', 'WhatsApp com DDD', 'Exemplo: 88 99999-9999. É para ele que os botões do site levam.')}
+            {field('whatsapp_default_message', 'Mensagem que já vem escrita para o cliente')}
+          </div>
+          {saveButton}
+        </Card>
 
-      <div className="grid gap-3 rounded-2xl bg-white p-4 shadow-card">
-        <h2 className="text-base font-extrabold text-navy">Site e atendimento</h2>
-        {field('site_name', 'Nome do site')}
-        {field('site_url', 'URL do site')}
-        {field('whatsapp_number', 'WhatsApp')}
-        {field('whatsapp_default_message', 'Mensagem padrão do WhatsApp')}
-      </div>
+        <Card title="Instituição que certifica" id="instituicao">
+          <p className="mt-1 text-sm text-navy/75">Copie do documento de autorização da instituição. O site só mostra a instituição quando os quatro primeiros campos estiverem preenchidos.</p>
+          <div className="mt-3 grid gap-3">
+            {field('certifying_institution_name', 'Razão social')}
+            {field('certifying_institution_cnpj', 'CNPJ')}
+            {field('authorization_modality', 'Modalidade autorizada')}
+            {field('authorization_act', 'Ato ou portaria de autorização')}
+            {field('authorization_consult_url', 'Link para consultar a autorização', 'Opcional. Começa com https://')}
+            {field('certificate_consult_url', 'Link para consultar o certificado', 'Opcional. Começa com https://')}
+          </div>
+          {saveButton}
+        </Card>
 
-      <div className="mt-4 grid gap-3 rounded-2xl bg-white p-4 shadow-card">
-        <h2 className="text-base font-extrabold text-navy">Credenciamento e Transparência</h2>
-        <p className="text-sm text-navy/65">
-          Preencha só dados públicos e verdadeiros. A home só mostra este bloco quando razão social, CNPJ, modalidade e ato estiverem preenchidos.
-        </p>
-        {field('certifying_institution_name', 'Razão social da instituição certificadora')}
-        {field('certifying_institution_cnpj', 'CNPJ da certificadora')}
-        {field('authorization_modality', 'Modalidade')}
-        {field('authorization_act', 'Ato / portaria ou referência pública')}
-        {field('authorization_consult_url', 'Link público para consultar a autorização', 'Somente https://')}
-        {field('certificate_consult_url', 'Link público para consultar o certificado', 'Somente https://')}
-        <label className="block text-sm font-semibold text-navy">Texto curto da seção na home
-          <textarea
-            className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal"
-            rows={3}
-            value={form.transparency_intro}
-            onChange={(e) => setForm({ ...form, transparency_intro: e.target.value })}
-            placeholder="Ex.: Dados cadastrados da instituição certificadora autorizada. Confira sempre nos canais oficiais."
-          />
-        </label>
-      </div>
-
-      <div className="mt-4 grid gap-3 rounded-2xl bg-white p-4 shadow-card">
-        <h2 className="text-base font-extrabold text-navy">Comprovantes institucionais anonimizados</h2>
-        <p className="rounded-2xl border border-sun/40 bg-sun/20 p-3 text-sm text-navy">
-          Envie apenas imagens já borradas ou tratadas. É proibido publicar CPF, RG, telefone, e-mail, endereço, dados bancários ou nome completo de aluno. Prints crus de WhatsApp com dados pessoais não entram na home.
-        </p>
-        <label className="block text-sm font-semibold text-navy">Título público
-          <input className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={proofTitle} onChange={(e) => setProofTitle(e.target.value)} placeholder="Ex.: Modelo de certificado (anonimizado)" />
+        <Card title="Imagens de comprovação">
+          <p className="mt-1 text-sm text-navy/75">Só imagens com os dados pessoais cobertos: nome completo, CPF, RG, telefone, e-mail, endereço e dados bancários.</p>
+          <div className="mt-3 grid gap-3">
+        <label className="block text-sm font-semibold text-navy">Título
+          <input className="field" value={proofTitle} onChange={(e) => setProofTitle(e.target.value)} placeholder="Ex.: Modelo de certificado" />
         </label>
         <label className="block text-sm font-semibold text-navy">Legenda
-          <input className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={proofCaption} onChange={(e) => setProofCaption(e.target.value)} placeholder="Opcional" />
+          <input className="field" value={proofCaption} onChange={(e) => setProofCaption(e.target.value)} placeholder="Opcional" />
         </label>
         <label className="block text-sm font-semibold text-navy">Imagem JPG, PNG ou WEBP (até 5 MB)
           <input className="mt-1 block w-full text-sm font-normal" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setProofFile(e.target.files?.[0] ?? null)} />
         </label>
-        <label className="flex gap-2 text-sm"><input type="checkbox" checked={proofAnon} onChange={(e) => setProofAnon(e.target.checked)} /> Confirmo que a imagem foi anonimizada e não contém dados pessoais</label>
-        <label className="flex gap-2 text-sm"><input type="checkbox" checked={proofPublish} onChange={(e) => setProofPublish(e.target.checked)} /> Publicar na home agora</label>
-        <button type="button" className="rounded-2xl bg-electric px-4 py-2 font-bold text-white" onClick={() => void uploadProof()}>Enviar comprovante</button>
+        <label className="flex gap-2 text-sm"><input type="checkbox" checked={proofAnon} onChange={(e) => setProofAnon(e.target.checked)} /> Confirmo que a imagem não mostra dados pessoais</label>
+        <label className="flex gap-2 text-sm"><input type="checkbox" checked={proofPublish} onChange={(e) => setProofPublish(e.target.checked)} /> Mostrar no site agora</label>
+        <button type="button" className={solid} onClick={() => void uploadProof()}>Enviar imagem</button>
         {proofMessage && <p className="text-sm text-navy/70">{proofMessage}</p>}
-        {proofs.length === 0 && <p className="text-sm text-navy/60">Nenhum comprovante cadastrado.</p>}
+        {proofs.length === 0 && <p className="text-sm text-navy/60">Nenhuma imagem cadastrada.</p>}
         <ul className="grid gap-3">
           {proofs.map((proof) => {
             const src = institutionalProofPublicUrl(proof.storage_path)
@@ -225,34 +221,45 @@ export function AdminSettings() {
                 <div className="min-w-0 flex-1">
                   <p className="font-bold text-navy">{proof.title}</p>
                   {proof.caption && <p className="text-sm text-navy/65">{proof.caption}</p>}
-                  <p className="text-xs text-navy/50">{proof.is_published ? 'Publicado' : 'Oculto'} · {proof.anonymized_confirmed ? 'Anonimizado' : 'Sem confirmação'}</p>
+                  <p className="text-xs text-navy/50">{proof.is_published ? 'Aparece no site' : 'Escondida'} · {proof.anonymized_confirmed ? 'Dados cobertos' : 'Sem confirmação'}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" className="rounded-xl bg-navy px-3 py-2 text-sm font-bold text-white" onClick={() => void toggleProof(proof, !proof.is_published)}>
-                    {proof.is_published ? 'Ocultar' : 'Publicar'}
+                  <button type="button" className={solid} onClick={() => void toggleProof(proof, !proof.is_published)}>
+                    {proof.is_published ? 'Esconder' : 'Mostrar'}
                   </button>
-                  <button type="button" className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-bold" onClick={() => void removeProof(proof)}>Excluir</button>
+                  <button type="button" className={outline} onClick={() => void removeProof(proof)}>Excluir</button>
                 </div>
               </li>
             )
           })}
         </ul>
-      </div>
+          </div>
+        </Card>
 
-      <div className="mt-4 grid gap-3 rounded-2xl bg-white p-4 shadow-card">
-        <h2 className="text-base font-extrabold text-navy">Pagamentos e prova</h2>
-        {field('pix_key', 'Chave Pix')}
-        {field('pix_recipient_name', 'Recebedor Pix')}
-        {field('default_exam_url', 'Link padrão da prova')}
-        {field('ga4_id', 'GA4')}
-        {field('meta_pixel_id', 'Meta Pixel')}
-        <label className="flex gap-2 text-sm"><input type="checkbox" checked={form.cookie_banner_enabled} onChange={(e) => setForm({ ...form, cookie_banner_enabled: e.target.checked })} /> Banner de cookies ativo</label>
-        <label className="flex gap-2 text-sm"><input type="checkbox" checked={form.mercadopago_ready} onChange={(e) => setForm({ ...form, mercadopago_ready: e.target.checked })} /> Mercado Pago pronto</label>
-        <label className="block text-sm font-semibold">Texto da presell (JSON)
-          <textarea className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" rows={5} value={copy} onChange={(e) => setCopy(e.target.value)} />
-        </label>
-        <button type="button" className="rounded-2xl bg-navy px-4 py-2 font-bold text-white" onClick={() => void save()}>Salvar</button>
-        {message && <p className="text-sm text-navy/70">{message}</p>}
+        <details className="rounded-2xl bg-white p-4 shadow-card sm:p-5">
+          <summary className="min-h-[44px] cursor-pointer py-2 text-lg font-extrabold text-navy">Avançado</summary>
+          <p className="text-sm text-navy/75">Você não precisa mexer aqui para vender. <Link to="/admin/auditoria" className="font-bold text-electric">Ver histórico de alterações</Link></p>
+          <div className="mt-3 grid gap-3">
+            {field('site_name', 'Nome do site')}
+            {field('site_url', 'Endereço do site')}
+            {field('transparency_intro', 'Texto sobre a instituição na página inicial')}
+            {field('default_exam_url', 'Link da prova usado quando o curso não tem o seu')}
+            {field('ga4_id', 'Google Analytics (código G-)')}
+            {field('meta_pixel_id', 'Pixel da Meta (número)')}
+            {(form.pix_key || form.pix_recipient_name) && (
+              <>
+                {field('pix_key', 'Chave Pix antiga', 'Só vale enquanto "Como recebo" estiver vazio.')}
+                {field('pix_recipient_name', 'Recebedor do Pix antigo')}
+              </>
+            )}
+            <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={form.cookie_banner_enabled} onChange={(e) => setForm({ ...form, cookie_banner_enabled: e.target.checked })} /> Mostrar aviso de cookies</label>
+            <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={form.mercadopago_ready} onChange={(e) => setForm({ ...form, mercadopago_ready: e.target.checked })} /> Mercado Pago automático já configurado no servidor</label>
+            <label className="block text-sm font-semibold text-navy">Textos da página inicial (formato JSON)
+              <textarea className="field" rows={5} value={copy} onChange={(e) => setCopy(e.target.value)} />
+            </label>
+          </div>
+          {saveButton}
+        </details>
       </div>
     </AdminShell>
   )

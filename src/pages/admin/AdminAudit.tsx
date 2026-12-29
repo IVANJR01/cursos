@@ -32,11 +32,11 @@ export function AdminAudit() {
   }, [action, entity, page, profile])
 
   if (profile?.role !== 'admin') {
-    return <AdminShell title="Auditoria"><p className="text-navy/70">Somente administrador lê a auditoria.</p></AdminShell>
+    return <AdminShell title="Histórico de alterações"><p className="text-navy/70">Só o administrador vê o histórico.</p></AdminShell>
   }
 
   return (
-    <AdminShell title="Auditoria">
+    <AdminShell title="Histórico de alterações">
       <div className="mb-4 flex flex-wrap gap-2">
         <input value={action} onChange={(e) => { setPage(0); setAction(e.target.value) }} placeholder="Ação" className="rounded-xl border border-navy/10 px-3 py-2 text-sm" />
         <input value={entity} onChange={(e) => { setPage(0); setEntity(e.target.value) }} placeholder="Tabela" className="rounded-xl border border-navy/10 px-3 py-2 text-sm" />

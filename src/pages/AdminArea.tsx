@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { AdminAudit } from './admin/AdminAudit'
 import { AdminCourses } from './admin/AdminCourses'
 import { AdminDashboard } from './admin/AdminDashboard'
-import { AdminDocuments } from './admin/AdminDocuments'
 import { AdminEnrollments } from './admin/AdminEnrollments'
 import { AdminFinance } from './admin/AdminFinance'
 import { AdminGuide } from './admin/AdminGuide'
@@ -23,7 +22,7 @@ export function AdminArea() {
       <Route path="matriculas" element={<AdminEnrollments />} />
       <Route path="financeiro" element={<AdminFinance />} />
       <Route path="pagamentos" element={<AdminPayments />} />
-      <Route path="documentos" element={<AdminDocuments />} />
+      <Route path="documentos" element={<Navigate to="/admin/matriculas?filtro=documentos" replace />} />
       <Route path="cursos" element={<AdminCourses />} />
       <Route path="depoimentos" element={<AdminTestimonials />} />
       <Route path="configuracoes" element={<AdminSettings />} />

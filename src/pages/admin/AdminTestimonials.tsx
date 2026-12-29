@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { AdminShell } from './AdminShell'
+import { Card, Notice, outline, Pill, solid } from './ui'
 
 type Item = {
   id: string
@@ -47,38 +48,57 @@ export function AdminTestimonials() {
       setError('Só publique depoimento com consentimento.')
       return
     }
-    await supabase.from('testimonials').update({
+    const { error: saveError } = await supabase.from('testimonials').update({
       consent_granted: item.consent_granted,
       is_published: item.is_published,
       author_name: item.author_name,
       stage_label: item.stage_label,
       body: item.body,
     }).eq('id', item.id)
+    setError(saveError?.message ?? '')
     await load()
   }
 
   return (
     <AdminShell title="Depoimentos">
-      <div className="rounded-2xl bg-white p-4 shadow-card">
-        <input value={form.author_name} onChange={(e) => setForm({ ...form, author_name: e.target.value })} placeholder="Nome" className="w-full rounded-xl border border-navy/10 px-3 py-2" />
-        <input value={form.stage_label} onChange={(e) => setForm({ ...form, stage_label: e.target.value })} placeholder="Etapa" className="mt-2 w-full rounded-xl border border-navy/10 px-3 py-2" />
-        <textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder="Texto" className="mt-2 w-full rounded-xl border border-navy/10 px-3 py-2" />
-        <label className="mt-2 flex gap-2 text-sm"><input type="checkbox" checked={form.consent_granted} onChange={(e) => setForm({ ...form, consent_granted: e.target.checked })} /> Consentimento</label>
-        <label className="mt-2 flex gap-2 text-sm"><input type="checkbox" checked={form.is_published} onChange={(e) => setForm({ ...form, is_published: e.target.checked })} /> Publicado</label>
-        <button type="button" className="mt-3 rounded-2xl bg-navy px-4 py-2 font-bold text-white" onClick={() => void save()}>Adicionar</button>
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      <Notice error={error} />
+      <div className="grid gap-5">
+        <Card title="No site">
+          {rows.length === 0 && <p className="mt-2 text-navy/75">Nenhum depoimento cadastrado.</p>}
+          <ul className="mt-2 divide-y divide-navy/10">
+            {rows.map((row) => (
+              <li key={row.id} className="py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold text-navy">{row.author_name}</p>
+                  <Pill tone={row.is_published ? 'good' : 'idle'}>{row.is_published ? 'Aparece no site' : 'Escondido'}</Pill>
+                </div>
+                <p className="mt-1 text-sm text-navy/80">{row.body}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <button type="button" className={row.is_published ? outline : solid} disabled={!row.is_published && !row.consent_granted} onClick={() => void update({ ...row, is_published: !row.is_published })}>{row.is_published ? 'Esconder' : 'Mostrar no site'}</button>
+                  <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={row.consent_granted} onChange={(e) => void update({ ...row, consent_granted: e.target.checked, is_published: e.target.checked ? row.is_published : false })} /> A pessoa autorizou</label>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card title="Novo depoimento">
+          <p className="mt-1 text-sm text-navy/75">Use só depoimento real, de quem autorizou a publicação.</p>
+          <form className="mt-3 grid gap-3" onSubmit={(event) => { event.preventDefault(); void save() }}>
+            <label className="text-sm font-semibold text-navy">Nome de quem falou
+              <input required value={form.author_name} onChange={(e) => setForm({ ...form, author_name: e.target.value })} className="field" />
+            </label>
+            <label className="text-sm font-semibold text-navy">Curso
+              <input value={form.stage_label} onChange={(e) => setForm({ ...form, stage_label: e.target.value })} placeholder="Ex.: Ensino Médio" className="field" />
+            </label>
+            <label className="text-sm font-semibold text-navy">O que a pessoa disse
+              <textarea required rows={3} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="field" />
+            </label>
+            <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={form.consent_granted} onChange={(e) => setForm({ ...form, consent_granted: e.target.checked, is_published: e.target.checked && form.is_published })} /> A pessoa autorizou a publicação</label>
+            <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" disabled={!form.consent_granted} checked={form.is_published} onChange={(e) => setForm({ ...form, is_published: e.target.checked })} /> Mostrar no site agora</label>
+            <button type="submit" className={`${solid} sm:justify-self-start`}>Adicionar</button>
+          </form>
+        </Card>
       </div>
-      {rows.length === 0 && <p className="mt-4 text-navy/70">Nenhum depoimento cadastrado.</p>}
-      <ul className="mt-4 grid gap-3">
-        {rows.map((row) => (
-          <li key={row.id} className="rounded-2xl bg-white p-4 shadow-card">
-            <p className="font-bold text-navy">{row.author_name}</p>
-            <p className="text-sm text-navy/70">{row.body}</p>
-            <label className="mt-2 flex gap-2 text-sm"><input type="checkbox" checked={row.consent_granted} onChange={(e) => void update({ ...row, consent_granted: e.target.checked, is_published: e.target.checked ? row.is_published : false })} /> Consentimento</label>
-            <label className="mt-2 flex gap-2 text-sm"><input type="checkbox" checked={row.is_published} onChange={(e) => void update({ ...row, is_published: e.target.checked })} /> Publicado</label>
-          </li>
-        ))}
-      </ul>
     </AdminShell>
   )
 }
