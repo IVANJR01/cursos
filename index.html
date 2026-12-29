@@ -26,19 +26,27 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script>
       // Quem abre o site bem na hora de uma atualização pode pedir um arquivo que já saiu: recarrega uma única vez.
-      function recarregarUmaVez() {
+      // Antes, baixa de novo sem o cache: o navegador pode ter guardado o "não encontrado" por um ano.
+      function recarregarUmaVez(url) {
         try {
           if (Date.now() - Number(sessionStorage.getItem('tse-recarregou') || 0) < 60000) return
           sessionStorage.setItem('tse-recarregou', String(Date.now()))
-          location.reload()
+          var arquivos = performance.getEntriesByType('resource').map(function (r) { return r.name }).concat(url || [])
+            .filter(function (u, i, todos) { return u.indexOf(location.origin + '/assets/') === 0 && todos.indexOf(u) === i })
+          var recarregar = function () { location.reload() }
+          setTimeout(recarregar, 6000)
+          Promise.all(arquivos.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}) })).then(recarregar)
         } catch (e) { /* sem armazenamento, não arrisca recarregar em laço */ }
       }
       addEventListener('error', function (e) {
         var t = e.target
         var url = t && (t.tagName === 'SCRIPT' ? t.src : t.tagName === 'LINK' ? t.href : '')
-        if (url && url.indexOf(location.origin + '/assets/') === 0) recarregarUmaVez()
+        if (url && url.indexOf(location.origin + '/assets/') === 0) recarregarUmaVez(url)
       }, true)
-      addEventListener('vite:preloadError', recarregarUmaVez)
+      addEventListener('vite:preloadError', function (e) {
+        var achado = /https?:\/\/\S+\.js/.exec(String((e.payload && e.payload.message) || ''))
+        recarregarUmaVez(achado && achado[0])
+      })
     </script>
     <style>body{margin:0}@keyframes espera{50%{opacity:.6;transform:scale(.96)}}@media (prefers-reduced-motion:reduce){@keyframes espera{}}</style>
   </head>
