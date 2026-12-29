@@ -35,6 +35,15 @@ export function preferenceParams(input: {
   }
 }
 
+/** A Public Key e o Access Token começam igual (APP_USR-) e a consulta de parcelas aceita as duas. Só o token cobra. */
+export function keyKind(key: string): 'vazia' | 'public_key' | 'access_token' | 'desconhecida' {
+  const value = key.trim()
+  if (!value) return 'vazia'
+  if (/^(APP_USR|TEST)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) return 'public_key'
+  if (/^(APP_USR|TEST)-\d+-\d+-[0-9a-f]+-\d+$/i.test(value)) return 'access_token'
+  return 'desconhecida'
+}
+
 type PayerCost = { installments?: number; installment_rate?: number }
 
 /** Até quantas parcelas a conta oferece sem juros para o aluno, segundo o próprio Mercado Pago. */
