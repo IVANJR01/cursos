@@ -10,11 +10,11 @@ const tiles = [
   { to: '/cursos/ensino-medio', icon: GraduationCap, t: 'Ensino Médio', d: 'Prepare-se para novas oportunidades acadêmicas e profissionais.' },
 ]
 
-const badge = 'absolute z-10 hidden animate-float items-center gap-3 rounded-2xl border border-white/10 bg-white/95 px-4 py-3 shadow-card sm:flex'
+const badge = 'absolute z-10 flex animate-float items-center gap-2 rounded-2xl border border-white/10 bg-white/95 px-2.5 py-2 shadow-card sm:gap-3 sm:px-4 sm:py-3'
 
 function HeroVisual({ institutionReady }: { institutionReady: boolean }) {
   return (
-    <div className="relative mx-auto hidden w-full max-w-md lg:block lg:max-w-none">
+    <div className="relative mx-auto w-full max-w-md lg:max-w-none">
       <div className="absolute -inset-6 rounded-[40px] bg-gradient-to-tr from-electric/40 via-transparent to-sun/30 blur-3xl" aria-hidden />
       <div className="relative py-4">
         <div className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10" aria-hidden />
@@ -22,17 +22,17 @@ function HeroVisual({ institutionReady }: { institutionReady: boolean }) {
         <PhoneChat />
       </div>
       <div className={`${badge} -top-8 -left-1 lg:-left-4`}>
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-whatsapp/15 text-whatsapp"><MessageCircle className="h-5 w-5" /></span>
+        <span className="grid h-7 w-7 place-items-center sm:h-9 sm:w-9 rounded-xl bg-whatsapp/15 text-whatsapp"><MessageCircle className="h-5 w-5" /></span>
         <div>
-          <p className="text-[11px] font-medium text-navy/55">Atendimento</p>
-          <p className="text-sm font-bold text-navy">pelo WhatsApp</p>
+          <p className="text-[10px] font-medium text-navy/55 sm:text-[11px]">Atendimento</p>
+          <p className="text-xs font-bold text-navy sm:text-sm">pelo WhatsApp</p>
         </div>
       </div>
       <div className={`${badge} -right-2 bottom-24 [animation-delay:1.5s] lg:-right-6`}>
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-electric/10 text-electric"><ShieldCheck className="h-5 w-5" /></span>
+        <span className="grid h-7 w-7 place-items-center sm:h-9 sm:w-9 rounded-xl bg-electric/10 text-electric"><ShieldCheck className="h-5 w-5" /></span>
         <div>
-          <p className="text-[11px] font-medium text-navy/55">{institutionReady ? 'Instituição' : 'Seus dados'}</p>
-          <p className="text-sm font-bold text-navy">{institutionReady ? 'autorizada' : 'protegidos'}</p>
+          <p className="text-[10px] font-medium text-navy/55 sm:text-[11px]">{institutionReady ? 'Instituição' : 'Seus dados'}</p>
+          <p className="text-xs font-bold text-navy sm:text-sm">{institutionReady ? 'autorizada' : 'protegidos'}</p>
         </div>
       </div>
     </div>
@@ -53,7 +53,7 @@ export function Hero() {
       <div className="absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-electric/25 blur-[120px]" aria-hidden />
       <div className="absolute -bottom-32 -right-20 h-80 w-80 rounded-full bg-sun/15 blur-[100px]" aria-hidden />
 
-      <div className="container-x relative grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
+      <div className="container-x relative grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
         <div className="flex flex-col">
           <a
             href="#ensino-medio-online"

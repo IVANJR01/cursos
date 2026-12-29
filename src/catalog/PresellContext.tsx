@@ -44,9 +44,11 @@ const PresellContext = createContext<{ courses: PresellCourse[]; loading: boolea
 
 async function courseCheckout(courseId: string, offerSlug: string | undefined) {
   if (!supabase || !offerSlug) return { priceCents: 0, methodCount: 0, checkoutAvailable: false }
-  const { data: status } = await supabase.rpc('checkout_status', { p_offer_slug: offerSlug })
+  const [{ data: status }, { data: methodsPayload }] = await Promise.all([
+    supabase.rpc('checkout_status', { p_offer_slug: offerSlug }),
+    supabase.rpc('get_checkout_payment_methods', { p_course_id: courseId }),
+  ])
   const priceCents = Number(status?.price_cents ?? 0)
-  const { data: methodsPayload } = await supabase.rpc('get_checkout_payment_methods', { p_course_id: courseId })
   const methods = parseCheckoutMethods(methodsPayload).filter((method) => method.ready !== false)
   const checkoutAvailable = Boolean(status?.checkout_available) && checkoutDisplayOpen(priceCents, methods)
   return { priceCents: checkoutAvailable ? priceCents : 0, methodCount: methods.length, checkoutAvailable }
@@ -59,11 +61,12 @@ export function PresellProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true
     async function load() {
-      if (!supabase) {
+      const client = supabase
+      if (!client) {
         setLoading(false)
         return
       }
-      const { data } = await supabase
+      const { data } = await client
         .from('courses')
         .select('id, slug, title, summary, stage')
         .eq('published', true)
@@ -71,17 +74,16 @@ export function PresellProvider({ children }: { children: ReactNode }) {
         .order('sort_order')
       if (!alive) return
       const rows = data ?? []
-      const next: PresellCourse[] = []
-      for (const row of rows) {
-        const { data: offer } = await supabase
+      const next: PresellCourse[] = await Promise.all(rows.map(async (row) => {
+        const { data: offer } = await client
           .from('offers')
           .select('slug, price_cents')
           .eq('course_id', row.id)
           .eq('active', true)
           .maybeSingle()
         const checkout = await courseCheckout(row.id, offer?.slug)
-        next.push({ ...row, ...checkout })
-      }
+        return { ...row, ...checkout }
+      }))
       if (alive) {
         setCourses(next.length ? next : fallback)
         setLoading(false)

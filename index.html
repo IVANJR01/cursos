@@ -23,12 +23,28 @@
     <meta name="twitter:description" content="Orientação educacional para Ensino Fundamental e Ensino Médio." />
     <meta name="twitter:image" content="https://termine-seus-estudos.vercel.app/og-image.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      // Quem abre o site bem na hora de uma atualização pode pedir um arquivo que já saiu: recarrega uma única vez.
+      function recarregarUmaVez() {
+        try {
+          if (Date.now() - Number(sessionStorage.getItem('tse-recarregou') || 0) < 60000) return
+          sessionStorage.setItem('tse-recarregou', String(Date.now()))
+          location.reload()
+        } catch (e) { /* sem armazenamento, não arrisca recarregar em laço */ }
+      }
+      addEventListener('error', function (e) {
+        var t = e.target
+        var url = t && (t.tagName === 'SCRIPT' ? t.src : t.tagName === 'LINK' ? t.href : '')
+        if (url && url.indexOf(location.origin + '/assets/') === 0) recarregarUmaVez()
+      }, true)
+      addEventListener('vite:preloadError', recarregarUmaVez)
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Aparece enquanto o site carrega, no lugar da tela em branco. O React troca pelo conteúdo. -->
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#071426;color:#fff;font:700 20px system-ui,sans-serif">Termine Seus Estudos</div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
