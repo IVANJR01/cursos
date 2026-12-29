@@ -3,8 +3,8 @@ import { ArrowLeft, ArrowRight, Check, ChevronRight, Lock, Quote, ShieldCheck } 
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { usePresell } from '../catalog/PresellContext'
 import { Logo } from '../components/Header'
+import { OfferPrice } from '../components/OfferPrice'
 import { WhatsAppIcon } from '../components/ui'
-import { formatOfferPrice } from '../lib/checkout'
 import { courseSlugFromStage } from '../lib/conversion'
 import {
   CONTACT_STEP, IDADES, OBJETIVOS, PREPAROS, QUESTIONS, RECEIOS, RESULT_STEP, SITUACOES,
@@ -97,7 +97,6 @@ function Result({ answers }: { answers: Answers }) {
   // Quem já decidiu se preparar vê só a oferta: menos texto antes do botão.
   const offerOnly = Boolean(checkout) && !examPath
   const steps = examPath ? EXAM_STEPS : byStage.steps
-  const price = checkout ? formatOfferPrice(checkout.priceCents) : null
   const wa = getWhatsAppLink(journeyWhatsAppMessage(answers))
   const reassure = REASSURE[answers.receio ?? 'golpe']
   const objetivo = OBJETIVOS.find((x) => x.id === answers.objetivo)
@@ -151,8 +150,7 @@ function Result({ answers }: { answers: Answers }) {
         ) : checkout ? (
           <>
             <p className="font-display text-2xl font-extrabold">{checkout.title}</p>
-            {price && <p className="mt-1 font-display text-3xl font-extrabold text-sun">{price} <span className="text-base font-bold text-white/80">à vista</span></p>}
-            <p className="text-base font-semibold text-white/80">ou em até 12x no cartão, com juros</p>
+            <div className="mt-1"><OfferPrice priceCents={checkout.priceCents} installments={checkout.installments} dark /></div>
             <Link to={`/matricula/${checkout.slug}`} onClick={() => trackJourneyStep('ir-para-matricula')} className="btn-primary mt-4 w-full">
               {examPath ? 'Quero me preparar' : 'Fazer minha matrícula'} <ArrowRight className="h-5 w-5" />
             </Link>

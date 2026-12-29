@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { checkoutDisplayOpen } from '../lib/checkout'
-import { parseCheckoutMethods } from '../lib/paymentMethods'
+import { hasInstallments, parseCheckoutMethods } from '../lib/paymentMethods'
 import { supabase } from '../lib/supabase'
 
 export type PresellCourse = {
@@ -12,6 +12,7 @@ export type PresellCourse = {
   checkoutAvailable: boolean
   priceCents: number
   methodCount: number
+  installments: boolean
 }
 
 const fallback: PresellCourse[] = [
@@ -24,6 +25,7 @@ const fallback: PresellCourse[] = [
     checkoutAvailable: false,
     priceCents: 0,
     methodCount: 0,
+    installments: false,
   },
   {
     id: 'local-medio',
@@ -34,6 +36,7 @@ const fallback: PresellCourse[] = [
     checkoutAvailable: false,
     priceCents: 0,
     methodCount: 0,
+    installments: false,
   },
 ]
 
@@ -46,7 +49,7 @@ const PresellContext = createContext<{ courses: PresellCourse[]; prep: PresellCo
 })
 
 async function courseCheckout(courseId: string, offerSlug: string | undefined) {
-  if (!supabase || !offerSlug) return { priceCents: 0, methodCount: 0, checkoutAvailable: false }
+  if (!supabase || !offerSlug) return { priceCents: 0, methodCount: 0, installments: false, checkoutAvailable: false }
   const [{ data: status }, { data: methodsPayload }] = await Promise.all([
     supabase.rpc('checkout_status', { p_offer_slug: offerSlug }),
     supabase.rpc('get_checkout_payment_methods', { p_course_id: courseId }),
@@ -54,7 +57,7 @@ async function courseCheckout(courseId: string, offerSlug: string | undefined) {
   const priceCents = Number(status?.price_cents ?? 0)
   const methods = parseCheckoutMethods(methodsPayload).filter((method) => method.ready !== false)
   const checkoutAvailable = Boolean(status?.checkout_available) && checkoutDisplayOpen(priceCents, methods)
-  return { priceCents: checkoutAvailable ? priceCents : 0, methodCount: methods.length, checkoutAvailable }
+  return { priceCents: checkoutAvailable ? priceCents : 0, methodCount: methods.length, installments: hasInstallments(methods), checkoutAvailable }
 }
 
 export function PresellProvider({ children }: { children: ReactNode }) {
