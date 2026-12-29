@@ -16,6 +16,7 @@ create table if not exists private.lead_alerts (
   claimed_at timestamptz not null default now(),
   result text not null default 'enviando'
 );
+alter table private.lead_alerts enable row level security;
 revoke all on table private.lead_alerts from public, anon, authenticated;
 
 -- Entrega os dados uma única vez, só para contato recente. Quem repetir a chamada não recebe nada.
