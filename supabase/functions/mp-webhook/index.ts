@@ -1,39 +1,5 @@
 import { serviceClient } from '../_shared/admin.ts'
-
-function hex(buffer: ArrayBuffer) {
-  return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-async function validSignature(req: Request, dataId: string, secret: string) {
-  const signature = req.headers.get('x-signature') ?? ''
-  const requestId = req.headers.get('x-request-id') ?? ''
-  const parts = Object.fromEntries(signature.split(',').map((part) => {
-    const [key, ...rest] = part.split('=')
-    return [key.trim(), rest.join('=').trim()]
-  }))
-  const ts = parts.ts ?? ''
-  const v1 = parts.v1 ?? ''
-  if (!ts || !v1) return false
-
-  const manifest = [
-    dataId ? `id:${dataId.toLowerCase()};` : '',
-    requestId ? `request-id:${requestId};` : '',
-    `ts:${ts};`,
-  ].join('')
-
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  )
-  const digest = hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(manifest)))
-  if (digest.length !== v1.length) return false
-  let diff = 0
-  for (let i = 0; i < digest.length; i += 1) diff |= digest.charCodeAt(i) ^ v1.charCodeAt(i)
-  return diff === 0
-}
+import { validMpSignature } from '../_shared/mercadopago.ts'
 
 Deno.serve(async (req) => {
   if (req.method === 'GET') return new Response('ok', { status: 200 })
@@ -50,7 +16,7 @@ Deno.serve(async (req) => {
   const dataId = String(url.searchParams.get('data.id') ?? body.data?.id ?? '')
   const secret = Deno.env.get('MP_WEBHOOK_SECRET') ?? ''
   if (!secret) return new Response('not configured', { status: 503 })
-  const ok = await validSignature(req, dataId, secret)
+  const ok = await validMpSignature(req.headers.get('x-signature') ?? '', req.headers.get('x-request-id') ?? '', dataId, secret)
   if (!ok) return new Response('invalid signature', { status: 401 })
 
   const topic = url.searchParams.get('type') ?? url.searchParams.get('topic') ?? body.type ?? ''

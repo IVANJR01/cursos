@@ -1,5 +1,6 @@
 import { corsHeaders } from '../_shared/cors.ts'
 import { serviceClient, userClient } from '../_shared/admin.ts'
+import { interestFree, preferenceParams } from '../_shared/mercadopago.ts'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -10,6 +11,21 @@ function json(body: unknown, status = 200) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const accessToken = Deno.env.get('MP_ACCESS_TOKEN') ?? ''
+  // Só para conferir a configuração sem entrar na conta: a chave funciona? quantas parcelas saem sem juros?
+  if (req.method === 'GET') {
+    if (!accessToken) return json({ ready: false, webhook: false, interest_free: 0 })
+    const response = await fetch('https://api.mercadopago.com/v1/payment_methods/installments?amount=550&payment_method_id=visa', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+    const data = await response.json().catch(() => null)
+    return json({
+      ready: response.ok,
+      test: accessToken.startsWith('TEST-'),
+      webhook: Boolean(Deno.env.get('MP_WEBHOOK_SECRET')),
+      interest_free: response.ok ? interestFree(data) : 0,
+    })
+  }
   if (req.method !== 'POST') return json({ error: 'Método não permitido' }, 405)
 
   const authHeader = req.headers.get('Authorization') ?? ''
@@ -28,7 +44,7 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: 'Pedido inválido' }, 400)
   }
-  if (!enrollmentId) return json({ error: 'Matrícula obrigatória' }, 400)
+  if (!/^[0-9a-f-]{36}$/i.test(enrollmentId)) return json({ error: 'Matrícula obrigatória' }, 400)
 
   const admin = serviceClient()
   const { data: enrollment } = await admin
@@ -54,13 +70,14 @@ Deno.serve(async (req) => {
     .select('id, title, price_cents, currency, active, course_id')
     .eq('id', enrollment.offer_id)
     .maybeSingle()
-  const { data: course } = await admin.from('courses').select('slug, title').eq('id', enrollment.course_id).maybeSingle()
-  const { data: settings } = await admin.from('site_settings').select('mercadopago_ready').eq('id', 1).maybeSingle()
+  const { data: course } = await admin.from('courses').select('slug, title, published, is_exam_prep').eq('id', enrollment.course_id).maybeSingle()
+  const { data: settings } = await admin.from('site_settings').select('mercadopago_ready, mercadopago_prep_ready').eq('id', 1).maybeSingle()
 
-  if (!offer?.active || !settings?.mercadopago_ready) return json({ error: 'Checkout indisponível' }, 409)
+  // O preparatório tem chave própria: ligar o parcelamento dele não abre a venda dos outros cursos.
+  const open = course?.is_exam_prep ? settings?.mercadopago_prep_ready : settings?.mercadopago_ready
+  if (!offer?.active || !course?.published || !open) return json({ error: 'Checkout indisponível' }, 409)
   if (!offer.price_cents || offer.price_cents <= 0) return json({ error: 'Preço não configurado' }, 409)
 
-  const accessToken = Deno.env.get('MP_ACCESS_TOKEN') ?? ''
   const siteUrl = (Deno.env.get('SITE_URL') ?? '').replace(/\/$/, '')
   const supabaseUrl = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '')
   if (!accessToken || !siteUrl || !supabaseUrl) return json({ error: 'Pagamento ainda não configurado' }, 503)
@@ -95,32 +112,28 @@ Deno.serve(async (req) => {
   }
   await admin.from('payments').update({ amount_cents: offer.price_cents, external_reference: paymentId }).eq('id', paymentId)
 
-  const slug = course?.slug ?? ''
   const preferenceResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      items: [{
-        title: course?.title ?? offer.title,
-        quantity: 1,
-        unit_price: offer.price_cents / 100,
-        currency_id: offer.currency || 'BRL',
-      }],
-      external_reference: paymentId,
-      notification_url: `${supabaseUrl}/functions/v1/mp-webhook`,
-      back_urls: {
-        success: `${siteUrl}/matricula/${slug}?retorno=sucesso`,
-        failure: `${siteUrl}/matricula/${slug}?retorno=falha`,
-        pending: `${siteUrl}/matricula/${slug}?retorno=pendente`,
-      },
-      auto_return: 'approved',
-    }),
+    body: JSON.stringify(preferenceParams({
+      paymentId: paymentId as string,
+      amountCents: offer.price_cents,
+      title: course.title ?? offer.title,
+      email: user.email ?? '',
+      siteUrl,
+      supabaseUrl,
+      slug: course.slug,
+      creditOnly: Boolean(course.is_exam_prep),
+    })),
   })
 
-  if (!preferenceResponse.ok) return json({ error: 'Mercado Pago recusou a preferência' }, 502)
+  if (!preferenceResponse.ok) {
+    console.error('Preferência recusada', preferenceResponse.status, await preferenceResponse.text())
+    return json({ error: 'Mercado Pago recusou a preferência' }, 502)
+  }
   const preference = await preferenceResponse.json()
   const checkoutUrl = preference.init_point || preference.sandbox_init_point
   if (!checkoutUrl || !preference.id) return json({ error: 'Preferência sem link de pagamento' }, 502)

@@ -57,6 +57,7 @@ before(async () => {
   for (const file of files) await db.exec(readFileSync(new URL(file, migrations), 'utf8'))
   // Executar de novo não pode falhar.
   await db.exec(readFileSync(new URL('20261229130000_stripe_encceja.sql', migrations), 'utf8'))
+  await db.exec(readFileSync(new URL('20261229170000_parcelar_mercado_pago.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261229010000_fotos_provas.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261228220000_certificado_anexo.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261228210000_correcoes_urgentes.sql', migrations), 'utf8'))
@@ -105,6 +106,13 @@ test('Mercado Pago webhook activates the enrollment only with the right amount',
   assert.equal((await as('service_role', null, apply, [100])).r.reason, 'amount_mismatch')
   assert.equal(await enrollmentStatus(enrollment), 'aguardando_pagamento')
   assert.equal((await as('service_role', null, apply, [10000])).r.applied, true)
+  assert.equal(await enrollmentStatus(enrollment), 'ativa')
+
+  // Reembolso de outro pagamento não vale; o do mesmo muda só o financeiro.
+  const refund = `select public.apply_mercadopago_payment($1, 'ref-1', 'refunded', 10000) r`
+  assert.equal((await as('service_role', null, refund, ['77'])).r.reason, 'already_final')
+  assert.equal((await as('service_role', null, refund, ['99'])).r.status, 'estornado')
+  assert.equal((await as('service_role', null, apply, [10000])).r.reason, 'already_final')
   assert.equal(await enrollmentStatus(enrollment), 'ativa')
 })
 
@@ -220,7 +228,12 @@ test('Stripe sells only the exam prep course and confirms it from the server', a
   await db.exec(`update public.courses set published = true where slug = 'preparatorio-encceja'; update public.site_settings set stripe_ready = true where id = 1`)
   assert.equal((await status()).price_cents, 55000)
   const methods = async (slug) => (await as('anon', null, 'select public.get_checkout_payment_methods((select id from public.courses where slug = $1)) r', [slug])).r.methods.map((m) => m.method_type)
+  // mercadopago_ready já está ligado neste teste: mesmo assim o parcelamento do preparatório nasce fechado.
   assert.deepEqual(await methods('preparatorio-encceja'), ['stripe_checkout'])
+  await db.exec(`update public.site_settings set mercadopago_prep_ready = true, mercadopago_ready = false where id = 1`)
+  assert.deepEqual(await methods('preparatorio-encceja'), ['stripe_checkout', 'mercadopago_api'])
+  assert.ok(!(await methods('ensino-medio')).includes('mercadopago_api'))
+  await db.exec(`update public.site_settings set mercadopago_prep_ready = false, mercadopago_ready = true where id = 1`)
   assert.ok(!(await methods('ensino-medio')).includes('stripe_checkout'))
 
   const student = await newUser('stripe@teste.local')
