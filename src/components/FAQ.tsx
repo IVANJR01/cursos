@@ -24,7 +24,7 @@ export function FAQ() {
     },
     {
       q: 'Como fico sabendo o valor?',
-      a: 'Quando o curso não mostra o preço no site, peça atendimento. A equipe informa o valor e as condições antes de qualquer pagamento. Depois de pagar, a equipe confere e só então libera a matrícula.',
+      a: 'Quando o curso não mostra o preço no site, peça atendimento. A equipe informa o valor e as condições antes de qualquer pagamento. Quando o preço aparece no site, a matrícula é liberada assim que o pagamento for aprovado.',
     },
     {
       q: 'Qual o prazo?',

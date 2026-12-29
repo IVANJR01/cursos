@@ -5,7 +5,7 @@ const base = [
   { icon: MessageCircle, t: 'Atendimento pelo WhatsApp' },
   { icon: HeartHandshake, t: 'Orientação humanizada' },
   { icon: FileText, t: 'Documentação explicada' },
-  { icon: BadgeCheck, t: 'Pagamento conferido pela equipe' },
+  { icon: BadgeCheck, t: 'Pagamento em ambiente seguro' },
   { icon: Lock, t: 'Dados protegidos pela LGPD' },
 ]
 
