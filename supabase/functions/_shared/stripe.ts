@@ -1,8 +1,9 @@
 /** Regras da Stripe sem dependências, para poderem ser testadas fora do servidor. */
 
 export type StripeSession = {
-  created?: number
   id: string
+  ui_mode?: string | null
+  client_secret?: string | null
   url?: string | null
   status?: string | null
   payment_status?: string | null
@@ -12,12 +13,25 @@ export type StripeSession = {
   metadata?: Record<string, string> | null
 }
 
+/** Versão da API usada para abrir o pagamento. O nome `elements` do formulário no site depende dela. */
+export const CHECKOUT_API_VERSION = '2026-12-16.endive'
+
 export type StripeResult = 'paid' | 'pending' | 'failed'
 
 /** Chave de produção só é aceita quando a liberação é ligada de propósito. */
 export function stripeKeyAllowed(key: string, allowLive: boolean): boolean {
   if (/^(sk|rk)_test_/.test(key)) return true
   return allowLive && /^(sk|rk)_live_/.test(key)
+}
+
+/**
+ * A chave pública vai para o navegador. Só serve se for do mesmo ambiente e da mesma conta da chave secreta:
+ * as duas carregam o número da conta logo depois do prefixo. Se não servir, o aluno paga na página da Stripe.
+ */
+export function matchingPublicKey(publicKey: string, secretKey: string): string {
+  const pub = /^pk_(test|live)_(\w{16})\w+$/.exec(publicKey.trim())
+  const secret = /^(?:sk|rk)_(test|live)_(\w{16})\w+$/.exec(secretKey.trim())
+  return pub && secret && pub[1] === secret[1] && pub[2] === secret[2] ? publicKey.trim() : ''
 }
 
 /** A Stripe recebe formulário com chaves entre colchetes: a[b][0][c]=valor. */
@@ -39,12 +53,12 @@ export function checkoutParams(input: {
   email: string
   siteUrl: string
   slug: string
+  onSite?: boolean
 }): Record<string, unknown> {
   const metadata = { payment_id: input.paymentId, enrollment_id: input.enrollmentId }
   const back = `${input.siteUrl}/matricula/${input.slug}`
   return {
     mode: 'payment',
-    locale: 'pt-BR',
     client_reference_id: input.paymentId,
     customer_email: input.email || undefined,
     line_items: [{
@@ -57,8 +71,9 @@ export function checkoutParams(input: {
     }],
     metadata,
     payment_intent_data: { metadata },
-    success_url: `${back}?retorno=sucesso`,
-    cancel_url: `${back}?retorno=cancelado`,
+    ...(input.onSite
+      ? { ui_mode: 'elements', return_url: `${back}?retorno=sucesso` }
+      : { locale: 'pt-BR', success_url: `${back}?retorno=sucesso`, cancel_url: `${back}?retorno=cancelado` }),
   }
 }
 
@@ -102,10 +117,11 @@ export async function validStripeSignature(
 }
 
 export async function stripeRequest<T>(
-  key: string, path: string, options: { form?: Record<string, unknown>; idempotencyKey?: string } = {},
+  key: string, path: string, options: { form?: Record<string, unknown>; idempotencyKey?: string; version?: string } = {},
 ): Promise<{ ok: boolean; status: number; data: T }> {
   const headers: Record<string, string> = { Authorization: `Bearer ${key}` }
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey
+  if (options.version) headers['Stripe-Version'] = options.version
   if (options.form) headers['Content-Type'] = 'application/x-www-form-urlencoded'
   const response = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: options.form ? 'POST' : 'GET',

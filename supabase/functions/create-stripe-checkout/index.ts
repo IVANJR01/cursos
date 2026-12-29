@@ -1,6 +1,6 @@
 import { corsHeaders } from '../_shared/cors.ts'
 import { serviceClient, userClient } from '../_shared/admin.ts'
-import { checkoutParams, intentId, sessionResult, stripeKeyAllowed, stripeRequest, type StripeSession } from '../_shared/stripe.ts'
+import { CHECKOUT_API_VERSION, checkoutParams, intentId, matchingPublicKey, sessionResult, stripeKeyAllowed, stripeRequest, type StripeSession } from '../_shared/stripe.ts'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -11,6 +11,13 @@ function json(body: unknown, status = 200) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+
+  const key = Deno.env.get('STRIPE_SECRET_KEY') ?? ''
+  // Aceita também o nome que o dono da conta usou ao salvar a chave pública no painel.
+  const publicKey = matchingPublicKey(Deno.env.get('STRIPE_PUBLISHABLE_KEY') ?? '', key)
+    || matchingPublicKey(Deno.env.get('Chave_publicável') ?? '', key)
+  // Só diz se o formulário no site está pronto, para conferir a configuração sem entrar em nenhuma conta.
+  if (req.method === 'GET') return json({ on_site: Boolean(publicKey) })
   if (req.method !== 'POST') return json({ error: 'Método não permitido' }, 405)
 
   const authHeader = req.headers.get('Authorization') ?? ''
@@ -21,14 +28,16 @@ Deno.serve(async (req) => {
   if (userError || !user) return json({ error: 'Não autenticado' }, 401)
 
   let enrollmentId = ''
+  let onSite = false
   try {
-    enrollmentId = String((await req.json())?.enrollment_id ?? '')
+    const body = await req.json()
+    enrollmentId = String(body?.enrollment_id ?? '')
+    onSite = body?.on_site === true && Boolean(publicKey)
   } catch {
     return json({ error: 'Pedido inválido' }, 400)
   }
   if (!/^[0-9a-f-]{36}$/i.test(enrollmentId)) return json({ error: 'Matrícula obrigatória' }, 400)
 
-  const key = Deno.env.get('STRIPE_SECRET_KEY') ?? ''
   const siteUrl = (Deno.env.get('SITE_URL') ?? '').replace(/\/$/, '')
   if (!siteUrl || !stripeKeyAllowed(key, Deno.env.get('STRIPE_ALLOW_LIVE') === 'true')) {
     return json({ error: 'Pagamento ainda não configurado' }, 503)
@@ -46,16 +55,25 @@ Deno.serve(async (req) => {
     p_currency: session.currency ?? '',
   })
 
+  // No site vai o segredo do formulário; na página da Stripe, o endereço. Sessão do outro tipo não serve.
+  const answer = (session: StripeSession, paymentId: string) => {
+    if (onSite) {
+      return session.ui_mode === 'elements' && session.client_secret
+        ? { client_secret: session.client_secret, publishable_key: publicKey, payment_id: paymentId }
+        : null
+    }
+    return session.ui_mode !== 'elements' && session.url ? { checkout_url: session.url, payment_id: paymentId } : null
+  }
+
   let { data: payment, error } = await prepare()
   if (error || !payment?.payment_id) return json({ error: 'Esta matrícula não pode ser paga agora' }, 409)
 
   if (payment.session_id) {
-    const current = await stripeRequest<StripeSession>(key, `checkout/sessions/${encodeURIComponent(payment.session_id)}`)
+    const current = await stripeRequest<StripeSession>(key, `checkout/sessions/${encodeURIComponent(payment.session_id)}`, { version: CHECKOUT_API_VERSION })
     if (!current.ok) return json({ error: 'Não foi possível consultar a Stripe' }, 502)
-    // Páginas abertas antes de 29/12/2026 11h40 ainda mostram a descrição antiga: fecha e abre outra.
-    // Elas valem 24 horas, então a conferência da data pode sair do código depois de 30/12/2026.
-    if (current.data.status === 'open' && current.data.url && !payment.price_changed && (current.data.created ?? 0) >= 1798555200) {
-      return json({ checkout_url: current.data.url, payment_id: payment.payment_id })
+    if (current.data.status === 'open' && !payment.price_changed) {
+      const ready = answer(current.data, payment.payment_id)
+      if (ready) return json(ready)
     }
     if (current.data.status === 'complete') {
       await settle(payment.payment_id, current.data, sessionResult(current.data))
@@ -73,8 +91,9 @@ Deno.serve(async (req) => {
     if (error || !payment?.payment_id || payment.session_id) return json({ error: 'Tente de novo em instantes' }, 409)
   }
 
-  const created = await stripeRequest<StripeSession>(key, 'checkout/sessions', {
-    idempotencyKey: `checkout-${payment.payment_id}-${payment.amount_cents}`,
+  const open = (inSite: boolean) => stripeRequest<StripeSession>(key, 'checkout/sessions', {
+    idempotencyKey: `checkout-${payment.payment_id}-${payment.amount_cents}-${inSite ? 'site' : 'stripe'}`,
+    version: CHECKOUT_API_VERSION,
     form: checkoutParams({
       paymentId: payment.payment_id,
       enrollmentId,
@@ -83,12 +102,21 @@ Deno.serve(async (req) => {
       email: user.email ?? '',
       siteUrl,
       slug: payment.slug,
+      onSite: inSite,
     }),
   })
-  if (!created.ok || !created.data.id || !created.data.url) return json({ error: 'A Stripe recusou a abertura do pagamento' }, 502)
+  let created = await open(onSite)
+  if (onSite && (!created.ok || !created.data.client_secret)) {
+    // O motivo fica no registro da função. O aluno não perde a compra: paga na página da Stripe.
+    console.error('Formulário no site recusado', created.status, JSON.stringify((created.data as { error?: unknown }).error ?? null))
+    onSite = false
+    created = await open(false)
+  }
+  const result = created.ok && created.data.id ? answer(created.data, payment.payment_id) : null
+  if (!result) return json({ error: 'A Stripe recusou a abertura do pagamento' }, 502)
 
   const { error: saveError } = await admin.from('payments')
     .update({ stripe_session_id: created.data.id }).eq('id', payment.payment_id)
   if (saveError) return json({ error: 'Não foi possível registrar o pagamento' }, 500)
-  return json({ checkout_url: created.data.url, payment_id: payment.payment_id })
+  return json(result)
 })
