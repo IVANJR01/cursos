@@ -4,12 +4,14 @@ export type Situacao = 'fundamental' | 'medio' | 'medio-incompleto' | 'nao-sei'
 export type Idade = 'menor' | 'maior'
 export type Objetivo = 'emprego' | 'faculdade' | 'concurso' | 'sonho'
 export type Receio = 'golpe' | 'prova' | 'tempo' | 'dinheiro'
+export type Preparo = 'prova' | 'preparar' | 'nao-sei'
 
 export type Answers = {
   situacao?: Situacao
   idade?: Idade
   objetivo?: Objetivo
   receio?: Receio
+  preparo?: Preparo
   nome?: string
   telefone?: string
   /** O contato já foi gravado; voltar e avançar não pode gravar de novo. */
@@ -42,8 +44,16 @@ export const RECEIOS: { id: Receio; label: string; frase: string }[] = [
   { id: 'dinheiro', label: 'O preço', frase: 'o valor e como pagar' },
 ]
 
-export const CONTACT_STEP = 5
-export const RESULT_STEP = 6
+/** A prova é o Encceja, pública e gratuita. O que o site vende é só a preparação. */
+export const PREPAROS: { id: Preparo; label: string; frase: string }[] = [
+  { id: 'prova', label: 'Fazer a prova', frase: 'já quero fazer a prova' },
+  { id: 'preparar', label: 'Não me sinto preparado', frase: 'não me sinto preparado' },
+  { id: 'nao-sei', label: 'Ainda não sei do que preciso', frase: 'ainda não sei do que preciso' },
+]
+
+export const QUESTIONS = 5
+export const CONTACT_STEP = QUESTIONS + 1
+export const RESULT_STEP = CONTACT_STEP + 1
 
 /** Até onde a pessoa pode ir com o que já respondeu. */
 export function furthestStep(a: Answers): number {
@@ -51,6 +61,7 @@ export function furthestStep(a: Answers): number {
   if (a.idade !== 'maior') return 2
   if (!a.objetivo) return 3
   if (!a.receio) return 4
+  if (!a.preparo) return QUESTIONS
   return a.salvo ? RESULT_STEP : CONTACT_STEP
 }
 
@@ -68,18 +79,20 @@ export function canGoToCheckout(a: Answers): boolean {
 
 /** Aparece no Painel, na origem do contato (limite de 40 letras no banco). */
 export function journeySource(a: Answers): string {
-  return ['percurso', a.objetivo, a.receio].filter(Boolean).join(':').slice(0, 40)
+  return ['percurso', a.objetivo, a.receio, a.preparo].filter(Boolean).join(':').slice(0, 40)
 }
 
 export function journeyWhatsAppMessage(a: Answers): string {
   const situacao = SITUACOES.find((x) => x.id === a.situacao)
   const objetivo = OBJETIVOS.find((x) => x.id === a.objetivo)
   const receio = RECEIOS.find((x) => x.id === a.receio)
+  const preparo = PREPAROS.find((x) => x.id === a.preparo)
   return [
     `Olá! Me chamo ${(a.nome ?? '').trim()} e quero concluir meus estudos.`,
     situacao && `Minha situação: ${situacao.label}.`,
     objetivo && `Meu objetivo: ${objetivo.frase}.`,
     receio && `Quero entender: ${receio.frase}.`,
+    preparo && `Sobre a prova: ${preparo.frase}.`,
   ].filter(Boolean).join(' ')
 }
 

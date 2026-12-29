@@ -37,8 +37,11 @@ const fallback: PresellCourse[] = [
   },
 ]
 
-const PresellContext = createContext<{ courses: PresellCourse[]; loading: boolean }>({
+const PREP_SLUG = 'preparatorio-encceja'
+
+const PresellContext = createContext<{ courses: PresellCourse[]; prep: PresellCourse | null; loading: boolean }>({
   courses: fallback,
+  prep: null,
   loading: true,
 })
 
@@ -56,6 +59,7 @@ async function courseCheckout(courseId: string, offerSlug: string | undefined) {
 
 export function PresellProvider({ children }: { children: ReactNode }) {
   const [courses, setCourses] = useState<PresellCourse[]>(fallback)
+  const [prep, setPrep] = useState<PresellCourse | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -70,7 +74,7 @@ export function PresellProvider({ children }: { children: ReactNode }) {
         .from('courses')
         .select('id, slug, title, summary, stage')
         .eq('published', true)
-        .eq('is_featured_presell', true)
+        .or(`is_featured_presell.eq.true,slug.eq.${PREP_SLUG}`)
         .order('sort_order')
       if (!alive) return
       const rows = data ?? []
@@ -85,7 +89,10 @@ export function PresellProvider({ children }: { children: ReactNode }) {
         return { ...row, ...checkout }
       }))
       if (alive) {
-        setCourses(next.length ? next : fallback)
+        // O preparatório não é etapa de ensino: fica fora da lista e só entra no percurso.
+        const stages = next.filter((course) => course.slug !== PREP_SLUG)
+        setPrep(next.find((course) => course.slug === PREP_SLUG) ?? null)
+        setCourses(stages.length ? stages : fallback)
         setLoading(false)
       }
     }
@@ -95,7 +102,7 @@ export function PresellProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const value = useMemo(() => ({ courses, loading }), [courses, loading])
+  const value = useMemo(() => ({ courses, prep, loading }), [courses, prep, loading])
   return <PresellContext.Provider value={value}>{children}</PresellContext.Provider>
 }
 
