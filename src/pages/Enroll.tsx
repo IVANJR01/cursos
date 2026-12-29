@@ -656,7 +656,7 @@ export function Enroll() {
                     return (
                       <div key="parcelar" className="rounded-2xl bg-white p-4 shadow-card sm:p-6">
                         <p className="text-sm text-navy/70">{courseTitle}</p>
-                        <OfferPrice priceCents={priceCents} installments />
+                        <OfferPrice priceCents={priceCents} installments showTotal />
                         <InstallmentTable priceCents={priceCents} interestFree={Number(method.public_config.interest_free ?? 0)} />
                         <button type="button" disabled={busy} onClick={() => void payMercadoPago()} className="btn-primary mt-4 w-full disabled:opacity-60">
                           {busy ? 'Aguarde…' : 'Continuar para o cartão'}
