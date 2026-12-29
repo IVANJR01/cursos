@@ -56,13 +56,13 @@ export function Offer() {
           <div className="reveal rounded-3xl border border-sun/30 bg-sun/10 p-4 sm:p-8">
             <div className="flex items-center gap-3">
               <BadgeCheck className="h-7 w-7 text-sun" />
-              <h3 className="text-xl font-extrabold text-white">{institutionReady ? 'Certificado' : 'Certificação sem surpresa'}</h3>
+              <h3 className="text-xl font-extrabold text-white">{institutionReady ? 'Certificado' : 'Onde o Ensino Médio é pedido'}</h3>
             </div>
-            <p className="mt-2 text-sm text-white/75 sm:mt-3 sm:text-[15px]">
-              {institutionReady
-                ? `${settings.certifying_institution_name}. ${settings.authorization_act}. Modalidade: ${settings.authorization_modality}.`
-                : 'Quem emite é a instituição de ensino, depois da aprovação. Antes de pagar, peça o nome, o CNPJ e o ato de autorização.'}
-            </p>
+            {institutionReady && (
+              <p className="mt-2 text-sm text-white/75 sm:mt-3 sm:text-[15px]">
+                {`${settings.certifying_institution_name}. ${settings.authorization_act}. Modalidade: ${settings.authorization_modality}.`}
+              </p>
+            )}
             <ul className="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2" aria-label="Onde o Ensino Médio é pedido">
               {uses.map((u) => (
                 <li key={u} className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white sm:px-3.5 sm:py-1.5 sm:text-sm">{u}</li>
