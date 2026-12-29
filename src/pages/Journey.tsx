@@ -165,7 +165,7 @@ function Result({ answers }: { answers: Answers }) {
 
 const VALUE_TEXT: Record<Caminho, { t: string; d: string }> = {
   pronto: { t: 'Fazer a prova', d: 'Você se matricula e faz a prova da instituição.' },
-  estudar: { t: 'Estudar e fazer a prova', d: 'Você estuda primeiro e faz a prova da instituição quando se sentir pronto.' },
+  estudar: { t: 'Ajuda para passar na prova', d: 'Você se prepara primeiro e faz a prova da instituição quando se sentir pronto.' },
 }
 
 /** Para quem ainda não sabe: os dois valores lado a lado, e pode seguir sem decidir. */

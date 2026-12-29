@@ -48,5 +48,5 @@ test('source fits the 40 characters stored in the database', () => {
 
 test('WhatsApp message carries the answers', () => {
   const text = journeyWhatsAppMessage({ nome: 'Ana ', situacao: 'fundamental', objetivo: 'emprego', receio: 'golpe', preparo: 'estudar' })
-  assert.equal(text, 'Olá! Me chamo Ana e quero concluir meus estudos. Minha situação: Parei antes de terminar o Fundamental. Meu objetivo: um emprego melhor. Quero entender: saber se é seguro. Sobre a prova: quero estudar antes da prova.')
+  assert.equal(text, 'Olá! Me chamo Ana e quero concluir meus estudos. Minha situação: Parei antes de terminar o Fundamental. Meu objetivo: um emprego melhor. Quero entender: saber se é seguro. Sobre a prova: quero ajuda para me preparar e passar.')
 })

@@ -49,7 +49,7 @@ export const RECEIOS: { id: Receio; label: string; frase: string }[] = [
 /** Os dois caminhos têm prova: o certificado depende da aprovação. */
 export const PREPAROS: { id: Preparo; label: string; hint: string; frase: string }[] = [
   { id: 'pronto', label: 'Sim, quero fazer a prova', hint: 'Já me sinto pronto', frase: 'já quero fazer a prova' },
-  { id: 'estudar', label: 'Quero estudar antes', hint: 'Prefiro me preparar e depois fazer a prova', frase: 'quero estudar antes da prova' },
+  { id: 'estudar', label: 'Quero ajuda para passar', hint: 'Me preparo primeiro e depois faço a prova', frase: 'quero ajuda para me preparar e passar' },
   { id: 'nao-sei', label: 'Ainda não sei', hint: 'Quero comparar os dois caminhos', frase: 'ainda não sei se faço agora ou estudo antes' },
 ]
 
