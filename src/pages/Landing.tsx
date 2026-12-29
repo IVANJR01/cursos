@@ -63,7 +63,7 @@ export function Landing() {
           <ContactForm onOpenPrivacy={() => setPrivacy(true)} />
         </Suspense>
       </main>
-      <Footer onOpenPrivacy={() => setPrivacy(true)} onOpenCookies={() => setCookies(true)} />
+      <Footer onOpenCookies={() => setCookies(true)} />
       <FloatingWhatsApp />
       <MobileStickyBar afterHero={afterHero} />
       <PrivacyModal open={privacy} onClose={() => setPrivacy(false)} />
