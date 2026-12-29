@@ -138,6 +138,7 @@ export function Enroll() {
   const [cookies, setCookies] = useState(false)
   const [courseId, setCourseId] = useState('')
   const [courseTitle, setCourseTitle] = useState('')
+  const [courseSummary, setCourseSummary] = useState('')
   const [offers, setOffers] = useState<Offer[]>([])
   const [loading, setLoading] = useState(true)
   const [priceCents, setPriceCents] = useState(0)
@@ -178,7 +179,7 @@ export function Enroll() {
     }
     const client = supabase
     void (async () => {
-      const { data: course } = await client.from('courses').select('id, title').eq('slug', slug).eq('published', true).maybeSingle()
+      const { data: course } = await client.from('courses').select('id, title, summary').eq('slug', slug).eq('published', true).maybeSingle()
       if (!course) {
         setCourseTitle(slug === 'ensino-medio' ? 'Ensino Médio' : slug === 'ensino-fundamental' ? 'Ensino Fundamental' : '')
         lockCheckout()
@@ -187,6 +188,7 @@ export function Enroll() {
       }
       setCourseId(course.id)
       setCourseTitle(course.title)
+      setCourseSummary(course.summary ?? '')
       const { data: offerRows } = await client.from('offers').select('id, slug, title, price_cents, active').eq('course_id', course.id).eq('active', true)
       setOffers((offerRows ?? []) as Offer[])
       const offer = offerRows?.[0]
@@ -564,6 +566,7 @@ export function Enroll() {
 
             {!loading && checkoutOpen && enrollmentId && priceLabel && methods.length > 0 && !proofSent && !(byStripe && awaitingExternal) && (
               <div className="mt-6 space-y-4">
+                {byStripe && courseSummary && <p className="rounded-2xl bg-white p-4 text-sm text-navy/80 shadow-card">{courseSummary}</p>}
                 {methods.map((method) => {
                   const pixKey = String(method.public_config.pix_key ?? '')
                   const pixName = String(method.public_config.pix_recipient_name ?? '')
