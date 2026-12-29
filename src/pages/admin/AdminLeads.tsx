@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { AdminWhatsAppActions } from '../../components/AdminWhatsAppActions'
+import { LEAD_STAGES } from '../../lib/adminPanel'
+import { leadWelcomeMessage, phoneLooksValid } from '../../lib/conversion'
+import { whatsappHref } from '../../lib/csv'
 import { supabase } from '../../lib/supabase'
 import { AdminShell } from './AdminShell'
-
-const STAGES = [
-  { id: 'novo', label: 'Novo' },
-  { id: 'em_contato', label: 'Em contato' },
-  { id: 'qualificado', label: 'Qualificado' },
-  { id: 'matriculado', label: 'Matriculado' },
-  { id: 'perdido', label: 'Perdido' },
-]
+import { Chips, Dialog, Notice, outline, solid } from './ui'
 
 type Lead = {
   id: string
@@ -27,142 +24,98 @@ type Lead = {
 
 type Staff = { id: string; full_name: string; email: string | null }
 
+const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
 export function AdminLeads() {
-  const [leads, setLeads] = useState<Lead[]>([])
+  const [leads, setLeads] = useState<Lead[] | null>(null)
   const [staff, setStaff] = useState<Staff[]>([])
-  const [status, setStatus] = useState('')
-  const [stage, setStage] = useState('')
-  const [utm, setUtm] = useState('')
-  const [assignee, setAssignee] = useState('')
+  const [params] = useSearchParams()
+  const [status, setStatus] = useState(params.get('situacao') ?? '')
+  const [query, setQuery] = useState('')
   const [open, setOpen] = useState<Lead | null>(null)
-  const [history, setHistory] = useState<Array<{ from_status: string; to_status: string; created_at: string }>>([])
-  const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
 
   const load = async () => {
     if (!supabase) return
-    const { data } = await supabase.from('leads').select('id, full_name, phone, stage_interest, source, utm_source, utm_campaign, status, notes, assigned_to, created_at').order('created_at', { ascending: false })
-    const { data: people } = await supabase.from('profiles').select('id, full_name, email').in('role', ['admin', 'atendente'])
-    setLeads((data ?? []) as Lead[])
-    setStaff((people ?? []) as Staff[])
+    const [contacts, people] = await Promise.all([
+      supabase.from('leads').select('id, full_name, phone, stage_interest, source, utm_source, utm_campaign, status, notes, assigned_to, created_at').order('created_at', { ascending: false }),
+      supabase.from('profiles').select('id, full_name, email').in('role', ['admin', 'atendente']),
+    ])
+    if (contacts.error) setError('Não consegui carregar os contatos. Atualize a página.')
+    else setLeads((contacts.data ?? []) as Lead[])
+    setStaff((people.data ?? []) as Staff[])
   }
 
   useEffect(() => { void load() }, [])
 
-  const filtered = useMemo(() => leads.filter((lead) => {
-    if (status && lead.status !== status) return false
-    if (stage && lead.stage_interest !== stage) return false
-    if (utm && lead.utm_source !== utm && lead.utm_campaign !== utm) return false
-    if (assignee && lead.assigned_to !== assignee) return false
-    return true
-  }), [leads, status, stage, utm, assignee])
+  const found = useMemo(() => {
+    const text = plain(query.trim())
+    const digits = query.replace(/\D/g, '')
+    return (leads ?? []).filter((lead) => !text || plain(lead.full_name).includes(text) || (digits.length > 3 && lead.phone.replace(/\D/g, '').includes(digits)))
+  }, [leads, query])
+  const shown = status ? found.filter((lead) => lead.status === status) : found
 
-  const openLead = async (lead: Lead) => {
-    setOpen(lead)
-    setNotes(lead.notes)
-    if (!supabase) return
-    const { data } = await supabase.from('lead_status_history').select('from_status, to_status, created_at').eq('lead_id', lead.id).order('created_at', { ascending: false })
-    setHistory((data ?? []) as Array<{ from_status: string; to_status: string; created_at: string }>)
-  }
-
-  const save = async (nextStatus = open?.status ?? 'novo', assigned = open?.assigned_to ?? null) => {
-    if (!supabase || !open) return
-    const { error: rpcError } = await supabase.rpc('admin_update_lead', {
-      p_lead_id: open.id,
-      p_status: nextStatus,
-      p_notes: notes,
-      p_assigned_to: assigned,
-    })
-    if (rpcError) setError(rpcError.message)
-    else {
-      setError('')
-      await load()
-      setOpen(null)
-    }
-  }
-
-  const move = async (lead: Lead, next: string) => {
-    if (!supabase) return
-    await supabase.rpc('admin_update_lead', { p_lead_id: lead.id, p_status: next, p_notes: lead.notes, p_assigned_to: lead.assigned_to })
+  const update = async (lead: Lead) => {
+    if (!supabase) return false
+    const { error: rpcError } = await supabase.rpc('admin_update_lead', { p_lead_id: lead.id, p_status: lead.status, p_notes: lead.notes, p_assigned_to: lead.assigned_to })
+    setError(rpcError?.message ?? '')
     await load()
+    return !rpcError
   }
 
   return (
-    <AdminShell title="Leads">
-      <div className="mb-4 grid gap-2 sm:grid-cols-4">
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-xl border border-navy/10 px-3 py-2 text-sm">
-          <option value="">Todas as etapas</option>
-          {STAGES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-        </select>
-        <select value={stage} onChange={(e) => setStage(e.target.value)} className="rounded-xl border border-navy/10 px-3 py-2 text-sm">
-          <option value="">Todos os níveis</option>
-          <option value="fundamental">Fundamental</option>
-          <option value="medio">Médio</option>
-        </select>
-        <input value={utm} onChange={(e) => setUtm(e.target.value)} placeholder="Origem ou campanha" className="rounded-xl border border-navy/10 px-3 py-2 text-sm" />
-        <select value={assignee} onChange={(e) => setAssignee(e.target.value)} className="rounded-xl border border-navy/10 px-3 py-2 text-sm">
-          <option value="">Todos os atendentes</option>
-          {staff.map((person) => <option key={person.id} value={person.id}>{person.full_name || person.email}</option>)}
-        </select>
-      </div>
-      {filtered.length === 0 && <p className="text-navy/70">Nenhum lead neste filtro.</p>}
-      <div className="grid gap-3 md:grid-cols-5">
-        {STAGES.map((column) => (
-          <section key={column.id} className="rounded-2xl bg-white p-3 shadow-card">
-            <h2 className="text-sm font-extrabold text-navy">{column.label}</h2>
-            <ul className="mt-2 space-y-2">
-              {filtered.filter((lead) => lead.status === column.id).map((lead) => (
-                <li key={lead.id} className="rounded-xl bg-mist p-2">
-                  <button type="button" className="text-left text-sm font-bold text-navy" onClick={() => void openLead(lead)}>{lead.full_name}</button>
-                  <select className="mt-2 w-full rounded-lg border border-navy/10 px-2 py-1 text-xs" value={lead.status} onChange={(e) => void move(lead, e.target.value)} aria-label={`Etapa de ${lead.full_name}`}>
-                    {STAGES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-                  </select>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-      <div className="mt-6 overflow-x-auto rounded-2xl bg-white shadow-card">
-        <table className="min-w-full text-left text-sm">
-          <thead className="text-navy/60"><tr><th className="p-3">Nome</th><th className="p-3">Etapa</th><th className="p-3">Nível</th><th className="p-3">Origem</th></tr></thead>
-          <tbody>
-            {filtered.map((lead) => (
-              <tr key={lead.id} className="border-t border-navy/5">
-                <td className="p-3"><button type="button" className="font-bold text-electric" onClick={() => void openLead(lead)}>{lead.full_name}</button></td>
-                <td className="p-3">{lead.status}</td>
-                <td className="p-3">{lead.stage_interest || '—'}</td>
-                <td className="p-3">{lead.utm_source || lead.source}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <AdminShell title="Contatos">
+      <p className="mb-4 max-w-2xl text-navy/75">Pessoas que deixaram o WhatsApp no site. Chame, converse e marque em que ponto a conversa está.</p>
+      <Notice error={open ? '' : error} />
+      {leads && leads.length > 0 && (
+        <div className="mb-4 grid gap-3">
+          <input type="search" aria-label="Buscar contato" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nome ou telefone" className="field !mt-0" />
+          <Chips label="Situação" value={status} onChange={setStatus} options={[{ id: '', label: 'Todos', total: found.length }, ...LEAD_STAGES.map((item) => ({ ...item, total: found.filter((lead) => lead.status === item.id).length }))]} />
+        </div>
+      )}
+      {!leads && !error && <div className="skeleton h-28" />}
+      {leads && shown.length === 0 && <p className="rounded-2xl bg-white p-5 text-navy/75 shadow-card">{leads.length === 0 ? 'Nenhum contato ainda. Quando alguém preencher o formulário do site, aparece aqui.' : 'Nenhum contato com esse filtro.'}</p>}
+      <ul className="grid gap-3">
+        {shown.map((lead) => {
+          const href = phoneLooksValid(lead.phone) ? whatsappHref(lead.phone, leadWelcomeMessage(lead.full_name, lead.stage_interest)) : null
+          return (
+            <li key={lead.id} className="rounded-2xl bg-white p-4 shadow-card md:flex md:items-center md:justify-between md:gap-4">
+              <div className="min-w-0">
+                <p className="font-extrabold text-navy">{lead.full_name}</p>
+                <p className="text-sm text-navy/75">{[lead.stage_interest, lead.phone, when(lead.created_at)].filter(Boolean).join(' · ')}</p>
+                {lead.notes && <p className="mt-1 line-clamp-2 text-sm text-navy/75">Anotação: {lead.notes}</p>}
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 md:mt-0 md:flex md:shrink-0">
+                <select className="col-span-2 min-h-[44px] rounded-xl border border-navy/20 bg-white px-3 text-sm font-semibold" value={lead.status} onChange={(event) => void update({ ...lead, status: event.target.value })} aria-label={`Situação de ${lead.full_name}`}>
+                  {LEAD_STAGES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                </select>
+                {href && <a href={href} target="_blank" rel="noopener noreferrer" className={solid}><span className="sm:hidden">WhatsApp</span><span className="hidden sm:inline">Chamar no WhatsApp</span></a>}
+                <button type="button" className={outline} onClick={() => { setError(''); setOpen(lead) }}>Anotar</button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
       {open && (
-        <div className="fixed inset-0 z-40 flex items-end bg-navy/40 sm:items-center sm:justify-center" role="dialog" aria-label="Detalhe do lead">
-          <div className="max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 sm:max-w-lg sm:rounded-3xl">
-            <h2 className="text-xl font-extrabold text-navy">{open.full_name}</h2>
-            <p className="text-sm text-navy/70">{open.phone}</p>
-            <AdminWhatsAppActions phone={open.phone} name={open.full_name} stage={open.stage_interest} />
-            <label className="mt-4 block text-sm font-semibold text-navy">Notas internas
-              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1 w-full rounded-xl border border-navy/10 p-3" rows={4} />
-            </label>
-            <label className="mt-3 block text-sm font-semibold text-navy">Atendente
-              <select className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2" value={open.assigned_to ?? ''} onChange={(e) => setOpen({ ...open, assigned_to: e.target.value || null })}>
-                <option value="">Sem atendente</option>
+        <Dialog title={open.full_name} onClose={() => setOpen(null)}>
+          <p className="mt-1 text-sm text-navy/75">{[open.phone, open.stage_interest].filter(Boolean).join(' · ')}</p>
+          <p className="text-sm text-navy/75">Veio de: {[open.utm_source || open.source || 'site', open.utm_campaign].filter(Boolean).join(', ')}</p>
+          <label className="mt-4 block text-sm font-semibold text-navy">Anotações da equipe
+            <textarea value={open.notes} onChange={(event) => setOpen({ ...open, notes: event.target.value })} className="field" rows={4} />
+          </label>
+          {staff.length > 1 && (
+            <label className="mt-3 block text-sm font-semibold text-navy">Quem está atendendo
+              <select className="field" value={open.assigned_to ?? ''} onChange={(event) => setOpen({ ...open, assigned_to: event.target.value || null })}>
+                <option value="">Ninguém ainda</option>
                 {staff.map((person) => <option key={person.id} value={person.id}>{person.full_name || person.email}</option>)}
               </select>
             </label>
-            <ul className="mt-3 space-y-1 text-xs text-navy/60">
-              {history.map((item) => <li key={item.created_at}>{item.from_status || '—'} → {item.to_status}</li>)}
-            </ul>
-            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-            <div className="mt-4 flex gap-2">
-              <button type="button" className="rounded-2xl bg-navy px-4 py-2 font-bold text-white" onClick={() => void save(open.status, open.assigned_to)}>Salvar</button>
-              <button type="button" className="rounded-2xl px-4 py-2 font-bold text-navy" onClick={() => setOpen(null)}>Fechar</button>
-            </div>
-          </div>
-        </div>
+          )}
+          <div className="mt-3"><Notice error={error} /></div>
+          <button type="button" className="btn-dark w-full" onClick={() => void update(open).then((ok) => { if (ok) setOpen(null) })}>Salvar</button>
+          <AdminWhatsAppActions phone={open.phone} name={open.full_name} stage={open.stage_interest} only={['welcome', 'reminder']} />
+        </Dialog>
       )}
     </AdminShell>
   )

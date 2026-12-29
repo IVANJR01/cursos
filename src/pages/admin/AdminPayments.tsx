@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import {
   EXTERNAL_PROVIDERS,
@@ -13,6 +12,7 @@ import {
 import { safeCheckoutUrl } from '../../lib/safeContent'
 import { supabase } from '../../lib/supabase'
 import { AdminShell } from './AdminShell'
+import { Notice, outline } from './ui'
 
 type Course = { id: string; title: string }
 type ListPayload = {
@@ -44,6 +44,8 @@ const emptyDraft = {
   is_active: false,
   sort_order: 0,
 }
+
+const PIX_KEYS = { cpf: 'CPF', cnpj: 'CNPJ', email: 'E-mail', telefone: 'Telefone', aleatoria: 'Chave aleatória' }
 
 const CONNECT_GUIDE: Record<string, string> = {
   'Mercado Pago Link': 'No Mercado Pago, abra Seu negócio → Link de pagamento, copie o endereço https:// e cole aqui. Isso não usa a API.',
@@ -111,7 +113,6 @@ export function AdminPayments() {
   const [mercadopagoReady, setMercadopagoReady] = useState(false)
   const [draft, setDraft] = useState(emptyDraft)
   const [editing, setEditing] = useState(false)
-  const [guideOpen, setGuideOpen] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -135,7 +136,7 @@ export function AdminPayments() {
   const courseName = useMemo(() => Object.fromEntries(courses.map((course) => [course.id, course.title])), [courses])
 
   if (profile?.role !== 'admin') {
-    return <AdminShell title="Formas de pagamento"><p className="text-navy/70">Somente administrador gerencia as formas de pagamento.</p></AdminShell>
+    return <AdminShell title="Como recebo"><p className="text-navy/75">Só o administrador muda as formas de pagamento.</p></AdminShell>
   }
 
   const startCreate = (type: PaymentMethodType) => {
@@ -146,7 +147,7 @@ export function AdminPayments() {
       provider_name: type === 'external_link' ? 'Mercado Pago Link' : type === 'mercadopago_api' ? 'Mercado Pago' : '',
       button_label: type === 'external_link' ? 'Pagar agora' : type === 'pix_manual' ? 'Já paguei, enviar comprovante' : type === 'whatsapp_manual' ? 'Falar no WhatsApp' : 'Pagar com Mercado Pago',
       instructions: type === 'external_link'
-        ? 'Depois de pagar, volte a esta página. Abrir o link ou retornar dele não aprova a matrícula. A equipe confere o pagamento em Recebimentos.'
+        ? 'Depois de pagar, volte a esta página. Abrir o link ou retornar dele não aprova a matrícula. A equipe confere o pagamento antes de liberar a matrícula.'
         : type === 'pix_manual'
           ? 'Pague o valor da oferta e envie o comprovante. A matrícula só é liberada depois da conferência.'
           : '',
@@ -246,70 +247,50 @@ export function AdminPayments() {
     }
   }
 
-  return (
-    <AdminShell title="Formas de pagamento">
-      <p className="mb-3 rounded-2xl bg-white p-3 text-xs text-navy/70 shadow-card">
-        Segredos de API, como access token e webhook, ficam só em Supabase Secrets. Esta tela não recebe nem grava essas chaves.
-      </p>
-      {fallback && (
-        <p className="mb-3 rounded-2xl bg-sun/30 p-3 text-sm text-navy">
-          Ainda não há formas cadastradas. O checkout continua usando o Pix e o Mercado Pago de Configurações, se estiverem preenchidos.
-          {legacyPix ? ' Para migrar, cadastre o Pix manual aqui com a mesma chave e o mesmo recebedor.' : ''}
-        </p>
-      )}
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Link to="/admin/configuracoes" className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-bold">Configurações</Link>
-        <Link to="/admin/financeiro" className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-bold">Recebimentos</Link>
-      </div>
-      {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
-      {message && <p className="mb-3 text-sm text-navy/70">{message}</p>}
+  const advanced = methods.some((method) => method.method_type === 'mercadopago_api')
 
-      <div className="mb-4 rounded-2xl bg-white p-4 shadow-card">
-        <button type="button" className="font-extrabold text-navy" onClick={() => setGuideOpen((open) => !open)}>Como conectar</button>
-        {guideOpen && (
-          <div className="mt-3 space-y-2 text-sm text-navy/80">
-            <p>Link externo: o aluno abre o checkout da plataforma e a equipe aprova ou recusa em Recebimentos. Voltar do link não libera a matrícula.</p>
-            <p>API automática: o Mercado Pago confirma pelo webhook. MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET entram com supabase secrets set, nunca neste formulário.</p>
-            <p>{CONNECT_GUIDE[draft.provider_name] ?? CONNECT_GUIDE.Outro}</p>
-          </div>
-        )}
-      </div>
+  return (
+    <AdminShell title="Como recebo">
+      <p className="mb-4 max-w-2xl text-navy/75">Escolha como o aluno paga. Nunca coloque senha de banco aqui: basta a chave Pix ou o link de pagamento.</p>
+      <Notice error={error} message={message} />
+      {fallback && legacyPix && (
+        <p className="mb-4 rounded-2xl bg-sun/30 p-4 text-sm text-navy">O site está usando a chave Pix cadastrada antes. Ao salvar uma forma aqui, vale só o que estiver nesta tela.</p>
+      )}
 
       {!editing && (
-        <div className="mb-4 grid gap-2 sm:grid-cols-2">
-          <button type="button" className="rounded-2xl bg-navy px-4 py-3 font-bold text-white" onClick={() => startCreate('pix_manual')}>+ Adicionar forma de pagamento · Pix Manual</button>
-          <button type="button" className="rounded-2xl bg-electric px-4 py-3 font-bold text-white" onClick={() => startCreate('external_link')}>+ Adicionar forma de pagamento · Link externo</button>
-          <button type="button" className="rounded-2xl border border-navy/15 px-4 py-3 font-bold" onClick={() => startCreate('mercadopago_api')}>+ Adicionar forma de pagamento · Mercado Pago API</button>
-          {whatsappNumber.trim() ? (
-            <button type="button" className="rounded-2xl border border-navy/15 px-4 py-3 font-bold" onClick={() => startCreate('whatsapp_manual')}>+ Adicionar forma de pagamento · WhatsApp</button>
-          ) : (
-            <p className="rounded-2xl bg-white px-4 py-3 text-sm text-navy/60 shadow-card">WhatsApp fica oculto enquanto o número global estiver vazio.</p>
-          )}
+        <div className="mb-5 grid gap-3 sm:grid-cols-2">
+          <button type="button" className="rounded-2xl bg-white p-4 text-left shadow-card hover:ring-2 hover:ring-electric/40" onClick={() => startCreate('pix_manual')}>
+            <strong className="block text-navy">Adicionar Pix</strong>
+            <span className="text-sm text-navy/75">O aluno paga e manda o comprovante. Você confere e confirma.</span>
+          </button>
+          <button type="button" className="rounded-2xl bg-white p-4 text-left shadow-card hover:ring-2 hover:ring-electric/40" onClick={() => startCreate('external_link')}>
+            <strong className="block text-navy">Adicionar link de pagamento</strong>
+            <span className="text-sm text-navy/75">Para cartão, boleto ou Pix pelo Mercado Pago, PagBank, InfinitePay e outros.</span>
+          </button>
         </div>
       )}
 
       {editing && (
         <form className="mb-6 grid gap-3 rounded-2xl bg-white p-4 shadow-card" onSubmit={(event) => { event.preventDefault(); void save() }}>
-          <p className="font-extrabold text-navy">{draft.id ? 'Editar forma de pagamento' : 'Nova forma de pagamento'}</p>
-          <p className="text-sm text-navy/70">{methodTypeLabel(draft.method_type)}</p>
-          <label className="text-sm font-semibold">Nome
-            <input className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+          <h2 className="!text-lg font-extrabold text-navy">{draft.id ? 'Editar' : 'Adicionar'}: {methodTypeLabel(draft.method_type)}</h2>
+          <label className="text-sm font-semibold">Nome que o aluno vê
+            <input className="field" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           </label>
           {draft.method_type === 'external_link' && (
             <>
               <label className="text-sm font-semibold">Plataforma
-                <select className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={draft.provider_name} onChange={(e) => setDraft({ ...draft, provider_name: e.target.value })}>
+                <select className="field" value={draft.provider_name} onChange={(e) => setDraft({ ...draft, provider_name: e.target.value })}>
                   {EXTERNAL_PROVIDERS.map((provider) => <option key={provider} value={provider}>{provider}</option>)}
                 </select>
               </label>
               <p className="text-sm text-navy/70">{CONNECT_GUIDE[draft.provider_name] ?? CONNECT_GUIDE.Outro}</p>
-              <label className="text-sm font-semibold">URL https://
-                <input className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={draft.checkout_url} onChange={(e) => setDraft({ ...draft, checkout_url: e.target.value })} placeholder="https://" />
+              <label className="text-sm font-semibold">Link de pagamento
+                <input className="field" value={draft.checkout_url} onChange={(e) => setDraft({ ...draft, checkout_url: e.target.value })} placeholder="https://" />
               </label>
-              <label className="flex gap-2 text-sm"><input type="checkbox" checked={draft.supports_installments} onChange={(e) => setDraft({ ...draft, supports_installments: e.target.checked })} /> Parcelas só informativas</label>
+              <label className="flex gap-2 text-sm"><input type="checkbox" checked={draft.supports_installments} onChange={(e) => setDraft({ ...draft, supports_installments: e.target.checked })} /> Informar que aceita parcelar</label>
               {draft.supports_installments && (
                 <label className="text-sm font-semibold">Máximo de parcelas
-                  <input className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" inputMode="numeric" value={draft.max_installments} onChange={(e) => setDraft({ ...draft, max_installments: e.target.value })} />
+                  <input className="field" inputMode="numeric" value={draft.max_installments} onChange={(e) => setDraft({ ...draft, max_installments: e.target.value })} />
                 </label>
               )}
             </>
@@ -317,50 +298,55 @@ export function AdminPayments() {
           {draft.method_type === 'pix_manual' && (
             <>
               <label className="text-sm font-semibold">Tipo da chave
-                <select className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={draft.pix_key_type} onChange={(e) => setDraft({ ...draft, pix_key_type: e.target.value })}>
-                  {['cpf', 'cnpj', 'email', 'telefone', 'aleatoria'].map((item) => <option key={item} value={item}>{item}</option>)}
+                <select className="field" value={draft.pix_key_type} onChange={(e) => setDraft({ ...draft, pix_key_type: e.target.value })}>
+                  {Object.entries(PIX_KEYS).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
                 </select>
               </label>
               <label className="text-sm font-semibold">Chave Pix
-                <input className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={draft.pix_key} onChange={(e) => setDraft({ ...draft, pix_key: e.target.value })} />
+                <input className="field" value={draft.pix_key} onChange={(e) => setDraft({ ...draft, pix_key: e.target.value })} />
               </label>
-              <label className="text-sm font-semibold">Recebedor
-                <input className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={draft.pix_recipient_name} onChange={(e) => setDraft({ ...draft, pix_recipient_name: e.target.value })} />
+              <label className="text-sm font-semibold">Nome de quem recebe
+                <input className="field" value={draft.pix_recipient_name} onChange={(e) => setDraft({ ...draft, pix_recipient_name: e.target.value })} />
               </label>
               <label className="text-sm font-semibold">Banco
-                <input className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={draft.pix_bank} onChange={(e) => setDraft({ ...draft, pix_bank: e.target.value })} />
+                <input className="field" value={draft.pix_bank} onChange={(e) => setDraft({ ...draft, pix_bank: e.target.value })} />
               </label>
             </>
           )}
           {draft.method_type === 'mercadopago_api' && (
             <div className="space-y-2 text-sm text-navy/80">
-              <p>Status no servidor: {mercadopagoReady ? 'pronto para ativar' : 'Requer configuração no servidor'}.</p>
+              <p>{mercadopagoReady ? 'Pronto para ativar.' : 'Ainda não pode ser ativado: falta a configuração técnica no servidor.'}</p>
               <p>MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET entram só com supabase secrets set. Não cole essas chaves aqui.</p>
               <label className="block font-semibold text-navy">Ambiente
-                <select className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={draft.environment} onChange={(e) => setDraft({ ...draft, environment: e.target.value })}>
-                  <option value="test">test</option>
-                  <option value="production">production</option>
+                <select className="field" value={draft.environment} onChange={(e) => setDraft({ ...draft, environment: e.target.value })}>
+                  <option value="test">Teste</option>
+                  <option value="production">Valendo</option>
                 </select>
               </label>
             </div>
           )}
           {draft.method_type === 'whatsapp_manual' && (
             <label className="text-sm font-semibold">Mensagem opcional
-              <textarea className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" rows={3} value={draft.custom_message} onChange={(e) => setDraft({ ...draft, custom_message: e.target.value })} />
+              <textarea className="field" rows={3} value={draft.custom_message} onChange={(e) => setDraft({ ...draft, custom_message: e.target.value })} />
             </label>
           )}
+          <details>
+            <summary className="cursor-pointer py-2 text-sm font-bold text-electric">Mais opções</summary>
+            <div className="grid gap-3">
           <label className="text-sm font-semibold">Texto do botão
-            <input className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={draft.button_label} onChange={(e) => setDraft({ ...draft, button_label: e.target.value })} />
+            <input className="field" value={draft.button_label} onChange={(e) => setDraft({ ...draft, button_label: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">Instruções para o aluno
-            <textarea className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" rows={3} value={draft.instructions} onChange={(e) => setDraft({ ...draft, instructions: e.target.value })} />
+            <textarea className="field" rows={3} value={draft.instructions} onChange={(e) => setDraft({ ...draft, instructions: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">Curso
-            <select className="mt-1 w-full rounded-xl border border-navy/10 px-3 py-2 font-normal" value={draft.course_id} onChange={(e) => setDraft({ ...draft, course_id: e.target.value })}>
+            <select className="field" value={draft.course_id} onChange={(e) => setDraft({ ...draft, course_id: e.target.value })}>
               <option value="">Todos os cursos</option>
               {courses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}
             </select>
           </label>
+            </div>
+          </details>
           <label className="flex gap-2 text-sm">
             <input
               type="checkbox"
@@ -368,7 +354,7 @@ export function AdminPayments() {
               disabled={draft.method_type === 'mercadopago_api' && !mercadopagoReady}
               onChange={(e) => setDraft({ ...draft, is_active: e.target.checked })}
             />
-            Ativa no checkout
+            Mostrar para o aluno
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="rounded-2xl bg-navy px-4 py-2 font-bold text-white">Salvar</button>
@@ -377,7 +363,7 @@ export function AdminPayments() {
         </form>
       )}
 
-      {methods.length === 0 && <p className="text-navy/70">Nenhuma forma de pagamento cadastrada.</p>}
+      {methods.length === 0 && !editing && <p className="rounded-2xl bg-white p-5 text-navy/75 shadow-card">Nenhuma forma de pagamento cadastrada. Enquanto isso, a matrícula no site fica fechada.</p>}
       <ul className="grid gap-3">
         {methods.map((method, index) => (
           <li key={method.id ?? `${method.method_type}-${index}`} className="rounded-2xl bg-white p-4 shadow-card">
@@ -385,22 +371,34 @@ export function AdminPayments() {
               <div>
                 <p className="font-extrabold text-navy">{method.name}</p>
                 <p className="text-sm text-navy/70">{methodTypeLabel(method.method_type)}{method.provider_name ? ` · ${method.provider_name}` : ''}</p>
-                <p className="text-sm text-navy/60">{method.course_id ? courseName[method.course_id] ?? 'Curso' : 'Todos os cursos'} · ordem {method.sort_order}</p>
+                <p className="text-sm text-navy/60">{method.course_id ? courseName[method.course_id] ?? 'Curso' : 'Todos os cursos'} </p>
               </div>
               <span className={`rounded-full px-3 py-1 text-xs font-bold ${method.status_badge === 'ativa' ? 'bg-electric/10 text-electric' : method.status_badge === 'requer_configuracao' ? 'bg-sun/40 text-navy' : 'bg-mist text-navy/70'}`}>
                 {statusBadgeLabel(method.status_badge)}
               </span>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className="rounded-xl bg-navy px-3 py-2 text-sm font-bold text-white" onClick={() => void toggle(method)}>{method.is_active ? 'Pausar' : 'Ativar'}</button>
-              <button type="button" className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-bold" disabled={index === 0} onClick={() => void move(index, -1)}>Subir</button>
-              <button type="button" className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-bold" disabled={index === methods.length - 1} onClick={() => void move(index, 1)}>Descer</button>
-              <button type="button" className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-bold" onClick={() => { setDraft(draftFrom(method)); setEditing(true); setError(''); setMessage('') }}>Editar</button>
-              <button type="button" className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-bold" onClick={() => void remove(method)}>Excluir</button>
+              <button type="button" className="min-h-[44px] rounded-xl bg-navy px-4 text-sm font-bold text-white" onClick={() => void toggle(method)}>{method.is_active ? 'Pausar' : 'Ativar'}</button>
+              {methods.length > 1 && <>
+              <button type="button" className="min-h-[44px] rounded-xl border border-navy/20 px-3 text-sm font-bold disabled:opacity-40" disabled={index === 0} onClick={() => void move(index, -1)}>Subir</button>
+              <button type="button" className="min-h-[44px] rounded-xl border border-navy/20 px-3 text-sm font-bold disabled:opacity-40" disabled={index === methods.length - 1} onClick={() => void move(index, 1)}>Descer</button>
+              </>}
+              <button type="button" className="min-h-[44px] rounded-xl border border-navy/20 px-3 text-sm font-bold disabled:opacity-40" onClick={() => { setDraft(draftFrom(method)); setEditing(true); setError(''); setMessage('') }}>Editar</button>
+              <button type="button" className="min-h-[44px] rounded-xl border border-navy/20 px-3 text-sm font-bold disabled:opacity-40" onClick={() => void remove(method)}>Excluir</button>
             </div>
           </li>
         ))}
       </ul>
+      {!editing && (
+        <details className="mt-6" open={advanced || undefined}>
+          <summary className="cursor-pointer py-2 text-sm font-bold text-navy/75">Outras formas</summary>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className={outline} onClick={() => startCreate('mercadopago_api')}>Mercado Pago automático</button>
+            {whatsappNumber.trim() && <button type="button" className={outline} onClick={() => startCreate('whatsapp_manual')}>Combinar pelo WhatsApp</button>}
+          </div>
+          <p className="mt-2 text-sm text-navy/75">O Mercado Pago automático confirma o pagamento sozinho, mas precisa de configuração técnica no servidor antes.</p>
+        </details>
+      )}
     </AdminShell>
   )
 }

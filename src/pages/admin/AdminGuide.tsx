@@ -5,20 +5,20 @@ import { AdminShell } from './AdminShell'
 type Step = { title: string; student: string; team: string; money: string; to?: string; action?: string }
 
 const steps: Step[] = [
-  { title: 'Contato', student: 'Vê o site, responde às perguntas e deixa nome e WhatsApp.', team: 'Abre Leads e chama a pessoa no WhatsApp.', money: 'O gasto aqui é o anúncio, se você anunciar.', to: '/admin/leads', action: 'Abrir Leads' },
+  { title: 'Contato', student: 'Vê o site, responde às perguntas e deixa nome e WhatsApp.', team: 'Abre Contatos e chama a pessoa no WhatsApp.', money: 'O gasto aqui é o anúncio, se você anunciar.', to: '/admin/leads', action: 'Abrir Contatos' },
   { title: 'Conta', student: 'Cria a conta de aluno e confirma pelo link do e-mail.', team: 'Nada. A conta nova sempre nasce como aluno, nunca como equipe.', money: 'Sem custo por conta criada.' },
-  { title: 'Matrícula e pagamento', student: 'Escolhe o curso, paga e envia o comprovante, no caso do Pix.', team: 'Confere e aprova em Recebimentos. Se o Mercado Pago estiver configurado, a confirmação é automática.', money: 'Entra o valor da venda, menos a taxa do pagamento.', to: '/admin/financeiro', action: 'Abrir Recebimentos' },
-  { title: 'Documentos', student: 'Envia RG (frente e verso), CPF, comprovante de endereço e histórico escolar.', team: 'Aprova ou recusa cada um em Documentos, com o motivo.', money: 'Sem custo do sistema por documento analisado.', to: '/admin/documentos', action: 'Abrir Documentos' },
-  { title: 'Estudos', student: 'Assiste às aulas e faz os simulados que você publicou.', team: 'Cadastra as aulas em Cursos.', money: 'O custo é produzir o conteúdo.', to: '/admin/cursos', action: 'Abrir Cursos' },
-  { title: 'Prova', student: 'O botão da prova aparece com o pagamento confirmado, a matrícula ativa e os documentos aprovados.', team: 'Cadastra o link da prova em Configurações ou na matrícula.', money: 'Veja se a instituição cobra por prova.', to: '/admin/matriculas', action: 'Abrir Matrículas' },
-  { title: 'Certificado', student: 'Acompanha a situação e abre o documento quando existir.', team: 'Registra em Matrículas o que a instituição emitiu. Quem certifica é a instituição, não o site.', money: 'Veja se a instituição cobra por emissão.', to: '/admin/matriculas', action: 'Abrir Matrículas' },
+  { title: 'Matrícula e pagamento', student: 'Escolhe o curso, paga e envia o comprovante, no caso do Pix.', team: 'Confere e confirma em Pagamentos. Se o Mercado Pago estiver configurado, a confirmação é automática.', money: 'Entra o valor da venda, menos a taxa do pagamento.', to: '/admin/financeiro', action: 'Abrir Pagamentos' },
+  { title: 'Documentos', student: 'Envia RG (frente e verso), CPF, comprovante de endereço e histórico escolar.', team: 'Aprova ou recusa cada um na ficha do aluno, com o motivo.', money: 'Sem custo do sistema por documento analisado.', to: '/admin/matriculas?filtro=documentos', action: 'Abrir Alunos' },
+  { title: 'Estudos', student: 'Assiste às aulas e faz os simulados que você publicou.', team: 'Cadastra e publica as aulas em Cursos e preço.', money: 'O custo é produzir o conteúdo.', to: '/admin/cursos', action: 'Abrir Cursos' },
+  { title: 'Prova', student: 'O botão da prova aparece com o pagamento confirmado, a matrícula ativa e os documentos aprovados.', team: 'Cadastra o link da prova em Cursos e preço ou na ficha do aluno.', money: 'Veja se a instituição cobra por prova.', to: '/admin/matriculas', action: 'Abrir Alunos' },
+  { title: 'Certificado', student: 'Acompanha a situação e abre o documento quando existir.', team: 'Registra na ficha do aluno o que a instituição emitiu. Quem certifica é a instituição, não o site.', money: 'Veja se a instituição cobra por emissão.', to: '/admin/matriculas', action: 'Abrir Alunos' },
 ]
 
 export function AdminGuide() {
   const [index, setIndex] = useState(0)
   const step = steps[index]
   return (
-    <AdminShell title="Como funciona">
+    <AdminShell title="Ajuda: como funciona">
       <p className="max-w-2xl text-navy/75">Este é o caminho do aluno, do primeiro contato ao certificado. Toque em uma etapa para ver o que cada lado faz.</p>
       <ol className="mt-6 flex gap-2 overflow-x-auto pb-2">
         {steps.map((item, i) => (
@@ -50,12 +50,12 @@ export function AdminGuide() {
               <tr className="border-b border-navy/10"><th className="p-4 text-navy">Entrada</th><td className="p-4">/entrar</td><td className="p-4">/equipe</td></tr>
               <tr className="border-b border-navy/10"><th className="p-4 text-navy">Pagamentos</th><td className="p-4">Só os próprios</td><td className="p-4">De todos os alunos</td></tr>
               <tr className="border-b border-navy/10"><th className="p-4 text-navy">Documentos</th><td className="p-4">Só os próprios</td><td className="p-4">De todos, para analisar</td></tr>
-              <tr><th className="p-4 text-navy">Preço e configurações</th><td className="p-4">Não acessa</td><td className="p-4">Só administrador</td></tr>
+              <tr><th className="p-4 text-navy">Preço e dados do site</th><td className="p-4">Não acessa</td><td className="p-4">Só administrador</td></tr>
             </tbody>
           </table>
         </div>
       </section>
-      <p className="mt-6 text-navy/75">Para saber quanto sobra em cada venda, use o <Link to="/admin/simulador" className="font-bold text-electric">Simulador de custos</Link>.</p>
+      <p className="mt-6 text-navy/75">Para saber quanto sobra em cada venda, use o <Link to="/admin/simulador" className="font-bold text-electric">Simulador</Link>.</p>
     </AdminShell>
   )
 }

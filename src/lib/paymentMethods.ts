@@ -81,13 +81,13 @@ export function validatePaymentMethodDraft(input: {
 
 export function statusBadgeLabel(badge: CheckoutPaymentMethod['status_badge']) {
   if (badge === 'ativa') return 'Ativa'
-  if (badge === 'requer_configuracao') return 'Requer configuração no servidor'
+  if (badge === 'requer_configuracao') return 'Falta configurar'
   return 'Pausada'
 }
 
 export function methodTypeLabel(type: PaymentMethodType) {
-  if (type === 'pix_manual') return 'Pix manual'
-  if (type === 'external_link') return 'Link de pagamento externo'
-  if (type === 'mercadopago_api') return 'Mercado Pago API'
+  if (type === 'pix_manual') return 'Pix'
+  if (type === 'external_link') return 'Link de pagamento'
+  if (type === 'mercadopago_api') return 'Mercado Pago automático'
   return 'WhatsApp'
 }

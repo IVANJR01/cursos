@@ -9,6 +9,7 @@ export function AdminWhatsAppActions({
   courseTitle,
   enrollmentId,
   rejectionReason,
+  only,
 }: {
   phone: string
   name: string
@@ -16,12 +17,14 @@ export function AdminWhatsAppActions({
   courseTitle?: string
   enrollmentId?: string
   rejectionReason?: string
+  /** Mostra só as mensagens que fazem sentido na tela. */
+  only?: string[]
 }) {
   const [copied, setCopied] = useState('')
   if (!phoneLooksValid(phone)) {
-    return <p className="mt-2 text-sm text-navy/60">Telefone ausente ou inválido. As mensagens de WhatsApp ficam ocultas.</p>
+    return <p className="mt-2 text-sm text-navy/60">Sem telefone válido para chamar no WhatsApp.</p>
   }
-  const messages = adminWhatsAppMessages({ name, stage, courseTitle, enrollmentId, rejectionReason })
+  const messages = adminWhatsAppMessages({ name, stage, courseTitle, enrollmentId, rejectionReason }).filter((item) => !only || only.includes(item.id))
 
   const copy = async (id: string, text: string) => {
     try {
@@ -42,11 +45,11 @@ export function AdminWhatsAppActions({
             <p className="text-sm font-bold text-navy">{item.label}</p>
             <p className="mt-1 text-xs text-navy/70">{item.text}</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className="rounded-xl border border-navy/15 px-3 py-2 text-xs font-bold text-navy" onClick={() => void copy(item.id, item.text)}>
+              <button type="button" className="rounded-xl border border-navy/15 min-h-[44px] px-3 py-2 text-xs font-bold text-navy" onClick={() => void copy(item.id, item.text)}>
                 {copied === item.id ? 'Copiado' : 'Copiar'}
               </button>
               {href && (
-                <a href={href} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-navy px-3 py-2 text-xs font-bold text-white">
+                <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-xl bg-navy min-h-[44px] px-3 py-2 text-xs font-bold text-white">
                   Abrir WhatsApp
                 </a>
               )}
