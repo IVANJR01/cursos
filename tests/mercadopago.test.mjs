@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import test from 'node:test'
-import { interestFree, preferenceParams, validMpSignature } from '../supabase/functions/_shared/mercadopago.ts'
+import { interestFree, keyKind, preferenceParams, validMpSignature } from '../supabase/functions/_shared/mercadopago.ts'
 
 const base = { paymentId: 'p1', amountCents: 55000, title: 'Curso', email: 'a@b.c', siteUrl: 'https://site.test', supabaseUrl: 'https://banco.test', slug: 'curso' }
 
@@ -29,4 +29,11 @@ test('webhook signature rejects changes and missing secret', async () => {
   assert.equal(await validMpSignature(`ts=10,v1=${v1}`, 'r1', 'abc2', 's'), false)
   assert.equal(await validMpSignature(`ts=10,v1=${v1}`, 'r1', 'ABC1', ''), false)
   assert.equal(await validMpSignature('', 'r1', 'ABC1', 's'), false)
+})
+
+test('public key is told apart from the access token', () => {
+  assert.equal(keyKind('APP_USR-01234567-89ab-cdef-0123-456789abcdef'), 'public_key')
+  assert.equal(keyKind(' APP_USR-1234567890123456-122915-0123456789abcdef0123456789abcdef-123456789 '), 'access_token')
+  assert.equal(keyKind(''), 'vazia')
+  assert.equal(keyKind('abc'), 'desconhecida')
 })

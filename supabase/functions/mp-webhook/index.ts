@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
   if (topic && topic !== 'payment') return new Response('ignored', { status: 200 })
   if (!dataId) return new Response('missing id', { status: 200 })
 
-  const accessToken = Deno.env.get('MP_ACCESS_TOKEN') ?? ''
+  const accessToken = (Deno.env.get('MP_ACCESS_TOKEN') ?? '').trim()
   if (!accessToken) return new Response('not configured', { status: 503 })
 
   const paymentResponse = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(dataId)}`, {

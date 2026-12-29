@@ -1,6 +1,6 @@
 import { corsHeaders } from '../_shared/cors.ts'
 import { serviceClient, userClient } from '../_shared/admin.ts'
-import { interestFree, preferenceParams } from '../_shared/mercadopago.ts'
+import { interestFree, keyKind, preferenceParams } from '../_shared/mercadopago.ts'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -11,19 +11,26 @@ function json(body: unknown, status = 200) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
-  const accessToken = Deno.env.get('MP_ACCESS_TOKEN') ?? ''
+  const accessToken = (Deno.env.get('MP_ACCESS_TOKEN') ?? '').trim()
   // Só para conferir a configuração sem entrar na conta: a chave funciona? quantas parcelas saem sem juros?
   if (req.method === 'GET') {
-    if (!accessToken) return json({ ready: false, webhook: false, interest_free: 0 })
-    const response = await fetch('https://api.mercadopago.com/v1/payment_methods/installments?amount=550&payment_method_id=visa', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-    const data = await response.json().catch(() => null)
+    const key = keyKind(accessToken)
+    const webhook = Boolean(Deno.env.get('MP_WEBHOOK_SECRET'))
+    if (!accessToken) return json({ ready: false, key, webhook, interest_free: 0 })
+    const headers = { Authorization: `Bearer ${accessToken}` }
+    const [account, costs] = await Promise.all([
+      fetch('https://api.mercadopago.com/users/me', { headers }),
+      fetch('https://api.mercadopago.com/v1/payment_methods/installments?amount=550&payment_method_id=visa', { headers }),
+    ])
+    // A situação da conta vai só para o registro do servidor. A resposta pública não diz nada sobre ela.
+    const info = await account.json().catch(() => null)
+    console.log('Situação da conta', JSON.stringify({ http: account.status, site: info?.site_id, type: info?.user_type, tags: info?.tags, status: info?.status }))
     return json({
-      ready: response.ok,
+      ready: account.ok,
+      key,
       test: accessToken.startsWith('TEST-'),
-      webhook: Boolean(Deno.env.get('MP_WEBHOOK_SECRET')),
-      interest_free: response.ok ? interestFree(data) : 0,
+      webhook,
+      interest_free: costs.ok ? interestFree(await costs.json().catch(() => null)) : 0,
     })
   }
   if (req.method !== 'POST') return json({ error: 'Método não permitido' }, 405)
