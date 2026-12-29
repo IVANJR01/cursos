@@ -44,13 +44,30 @@ export function keyKind(key: string): 'vazia' | 'public_key' | 'access_token' | 
   return 'desconhecida'
 }
 
-type PayerCost = { installments?: number; installment_rate?: number }
+type PayerCost = { installments?: number; installment_rate?: number; installment_amount?: number; total_amount?: number }
 
 /** Até quantas parcelas a conta oferece sem juros para o aluno, segundo o próprio Mercado Pago. */
 export function interestFree(data: unknown): number {
   const costs = Array.isArray(data) ? (data[0] as { payer_costs?: PayerCost[] } | undefined)?.payer_costs : undefined
   if (!Array.isArray(costs)) return 0
   return Math.max(0, ...costs.filter((cost) => cost.installment_rate === 0).map((cost) => cost.installments ?? 0))
+}
+
+export type Installment = { count: number; amount: number; total: number; free: boolean }
+
+/** Tabela de parcelas que a conta oferece, para o aluno ver o valor antes de sair do site. */
+export function installmentPlan(data: unknown): Installment[] {
+  const costs = Array.isArray(data) ? (data[0] as { payer_costs?: PayerCost[] } | undefined)?.payer_costs : undefined
+  if (!Array.isArray(costs)) return []
+  return costs
+    .map((cost) => ({
+      count: Number(cost.installments),
+      amount: Number(cost.installment_amount),
+      total: Number(cost.total_amount),
+      free: cost.installment_rate === 0,
+    }))
+    .filter((item) => Number.isInteger(item.count) && item.count >= 1 && item.count <= MAX_INSTALLMENTS && item.amount > 0 && item.total > 0)
+    .sort((a, b) => a.count - b.count)
 }
 
 function hex(buffer: ArrayBuffer) {
