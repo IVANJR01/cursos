@@ -20,7 +20,7 @@ const ENROLLMENT_LABELS: Record<string, string> = {
 export const ENROLLMENT_STATUSES = Object.keys(ENROLLMENT_LABELS)
 export const enrollmentStatusLabel = (status: string) => ENROLLMENT_LABELS[status] ?? 'Sem situação'
 
-export const REQUIRED_DOCUMENTS = ['rg_front', 'rg_back', 'cpf', 'address_proof', 'school_transcript']
+export const REQUIRED_DOCUMENTS = ['rg_front', 'rg_back', 'cpf', 'address_proof']
 const DOCUMENT_LABELS: Record<string, string> = {
   rg_front: 'RG, frente',
   rg_back: 'RG, verso',
