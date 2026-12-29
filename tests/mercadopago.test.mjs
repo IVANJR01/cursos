@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict'
+import { createHmac } from 'node:crypto'
+import test from 'node:test'
+import { interestFree, preferenceParams, validMpSignature } from '../supabase/functions/_shared/mercadopago.ts'
+
+const base = { paymentId: 'p1', amountCents: 55000, title: 'Curso', email: 'a@b.c', siteUrl: 'https://site.test', supabaseUrl: 'https://banco.test', slug: 'curso' }
+
+test('installment request is credit card only, up to 12x, with the full price', () => {
+  const params = preferenceParams({ ...base, creditOnly: true })
+  assert.equal(params.items[0].unit_price, 550)
+  assert.equal(params.external_reference, 'p1')
+  assert.equal(params.payment_methods.installments, 12)
+  const excluded = params.payment_methods.excluded_payment_types.map((t) => t.id)
+  assert.ok(excluded.includes('ticket') && excluded.includes('bank_transfer') && !excluded.includes('credit_card'))
+  assert.equal(params.back_urls.failure, 'https://site.test/matricula/curso?retorno=falha')
+  assert.equal(preferenceParams({ ...base, creditOnly: false }).payment_methods, undefined)
+})
+
+test('interest-free limit comes from the account costs', () => {
+  const costs = (rates) => [{ payer_costs: rates.map((installment_rate, i) => ({ installments: i + 1, installment_rate })) }]
+  assert.equal(interestFree(costs([0, 0, 9.5])), 2)
+  assert.equal(interestFree(costs([0, 5, 9.5])), 1)
+  assert.equal(interestFree({ message: 'erro' }), 0)
+})
+
+test('webhook signature rejects changes and missing secret', async () => {
+  const v1 = createHmac('sha256', 's').update('id:abc1;request-id:r1;ts:10;').digest('hex')
+  assert.equal(await validMpSignature(`ts=10,v1=${v1}`, 'r1', 'ABC1', 's'), true)
+  assert.equal(await validMpSignature(`ts=10,v1=${v1}`, 'r1', 'abc2', 's'), false)
+  assert.equal(await validMpSignature(`ts=10,v1=${v1}`, 'r1', 'ABC1', ''), false)
+  assert.equal(await validMpSignature('', 'r1', 'ABC1', 's'), false)
+})

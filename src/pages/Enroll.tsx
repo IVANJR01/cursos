@@ -388,7 +388,7 @@ export function Enroll() {
   const helpWa = getWhatsAppLink(checkoutHelpWhatsAppMessage(courseTitle || 'o curso', priceCents))
   const followWa = enrollmentId ? getWhatsAppLink(enrollmentFollowUpWhatsAppMessage(courseTitle || 'o curso', enrollmentId)) : null
   const retorno = params.get('retorno')
-  const awaitingExternal = Boolean(openedExternal || (retorno && retorno !== 'cancelado'))
+  const awaitingExternal = Boolean(openedExternal || (retorno && retorno !== 'cancelado' && retorno !== 'falha'))
   const stage = stageFromSlug(slug)
 
   const summary = useMemo(() => (
@@ -450,7 +450,9 @@ export function Enroll() {
                 {byStripe
                   ? retorno === 'cancelado'
                     ? 'Você saiu sem pagar. Nada foi cobrado. Quando quiser, é só tentar de novo.'
-                    : 'Recebemos seu retorno. Assim que a Stripe confirmar o pagamento, a matrícula é liberada sozinha.'
+                    : retorno === 'falha'
+                      ? 'O pagamento não foi concluído. Você pode tentar de novo aqui embaixo.'
+                      : 'Recebemos seu retorno. Assim que o pagamento for confirmado, a matrícula é liberada sozinha.'
                   : `Retorno do pagamento: ${retorno}. Voltar deste endereço não aprova a matrícula. A confirmação depende da conferência da equipe.`}
               </p>
             )}
@@ -564,6 +566,17 @@ export function Enroll() {
                 {methods.map((method) => {
                   if (method.method_type === 'stripe_checkout') {
                     return <StripePayment key="stripe" enrollmentId={enrollmentId} title={courseTitle} price={priceLabel} />
+                  }
+                  if (byStripe && method.method_type === 'mercadopago_api') {
+                    const free = Number(method.public_config.interest_free ?? 0)
+                    return (
+                      <div key="parcelar" className="rounded-2xl bg-white p-4 text-center shadow-card">
+                        <button type="button" disabled={busy} onClick={() => void payMercadoPago()} className="btn-touch w-full rounded-2xl border-2 border-electric px-4 font-bold text-electric disabled:opacity-60">
+                          {busy ? 'Aguarde…' : `Parcelar em até ${method.max_installments ?? 12}x no cartão`}
+                        </button>
+                        <p className="mt-2 text-xs text-navy/70">{free > 1 ? `Até ${free}x sem juros. Acima disso, com juros. ` : ''}Você paga na página do Mercado Pago.</p>
+                      </div>
+                    )
                   }
                   const pixKey = String(method.public_config.pix_key ?? '')
                   const pixName = String(method.public_config.pix_recipient_name ?? '')
