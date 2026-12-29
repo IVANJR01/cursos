@@ -1,6 +1,7 @@
 /** Regras da Stripe sem dependências, para poderem ser testadas fora do servidor. */
 
 export type StripeSession = {
+  created?: number
   id: string
   url?: string | null
   status?: string | null
