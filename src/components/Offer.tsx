@@ -1,4 +1,4 @@
-import { BadgeCheck, FileSearch, LifeBuoy, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, FileSearch, LifeBuoy } from 'lucide-react'
 import { useExpressLead } from '../conversion/ExpressLeadContext'
 import { OFERTA_MEDIO } from '../config/site'
 import { useSiteSettings } from '../settings/SiteSettingsContext'
@@ -88,10 +88,6 @@ export function Offer() {
           >
             <LifeBuoy className="h-5 w-5 shrink-0 text-sun" /> Com medo da prova? Fale com a gente
           </button>
-          <p className="flex items-center gap-2 text-center text-xs text-white/70">
-            <ShieldCheck className="h-4 w-4 shrink-0" />
-            Requisitos: ter {OFERTA_MEDIO.idadeMinima} anos ou mais e o Ensino Fundamental concluído.
-          </p>
         </div>
       </div>
     </section>
