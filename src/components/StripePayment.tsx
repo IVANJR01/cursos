@@ -3,10 +3,10 @@ import { safeCheckoutUrl } from '../lib/safeContent'
 import { supabase } from '../lib/supabase'
 
 type Actions = { confirm: () => Promise<{ type: string; error?: { message?: string } }> }
-type Element = { mount: (node: HTMLElement) => void; on: (event: 'ready' | 'loaderror', done: () => void) => void; destroy: () => void }
+type Element = { mount: (node: HTMLElement) => void; on: (event: 'ready' | 'loaderror', done: (event?: unknown) => void) => void; destroy: () => void }
 type Checkout = {
   createPaymentElement: (options: unknown) => Element
-  loadActions: () => Promise<{ type: string; actions?: Actions }>
+  loadActions: () => Promise<{ type: string; actions?: Actions; error?: unknown }>
 }
 type StripeJs = { initCheckoutElementsSdk: (options: unknown) => Checkout }
 
@@ -54,24 +54,29 @@ export function StripePayment({ enrollmentId, title, price }: { enrollmentId: st
   useEffect(() => {
     let active = true
     let element: Element | null = null
-    const toStripePage = () => { if (active) setState('page') }
+    // O motivo vai para o console do navegador: sem ele, a troca para a página da Stripe parece normal.
+    const toStripePage = (reason: unknown) => {
+      if (!active) return
+      console.warn('Formulário da Stripe não abriu', reason)
+      setState('page')
+    }
     void (async () => {
       try {
         const [data] = await Promise.all([openPayment(enrollmentId, true), loadStripeJs()])
         if (!active) return
-        if (!data?.client_secret || !data.publishable_key || !window.Stripe || !box.current) return toStripePage()
+        if (!data?.client_secret || !data.publishable_key || !window.Stripe || !box.current) return toStripePage('sem dados do formulário')
         const checkout = window.Stripe(data.publishable_key, { locale: 'pt-BR' })
           .initCheckoutElementsSdk({ clientSecret: data.client_secret, elementsOptions: { appearance: APPEARANCE } })
         const loaded = await checkout.loadActions()
         if (!active) return
-        if (loaded.type !== 'success' || !loaded.actions) return toStripePage()
+        if (loaded.type !== 'success' || !loaded.actions) return toStripePage(loaded.error)
         actions.current = loaded.actions
-        element = checkout.createPaymentElement({ layout: { type: 'accordion', defaultCollapsed: false, radios: true, spacedAccordionItems: false } })
+        element = checkout.createPaymentElement({ layout: { type: 'accordion', defaultCollapsed: false, radios: 'always', spacedAccordionItems: false } })
         element.on('ready', () => { if (active) setState('form') })
         element.on('loaderror', toStripePage)
         element.mount(box.current)
-      } catch {
-        toStripePage()
+      } catch (reason) {
+        toStripePage(reason)
       }
     })()
     return () => {
