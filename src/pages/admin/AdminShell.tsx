@@ -17,7 +17,7 @@ const areas: Array<{ label: string; links: AdminLink[] }> = [
   { label: 'Ajustes', links: [
     { to: '/admin/cursos', label: 'Cursos e preço' },
     { to: '/admin/configuracoes', label: 'Dados do site', admin: true },
-    { to: '/admin/depoimentos', label: 'Depoimentos' },
+    { to: '/admin/depoimentos', label: 'Provas sociais' },
     { to: '/admin/equipe', label: 'Equipe', admin: true },
     { to: '/admin/guia', label: 'Ajuda' },
   ] },

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { AdminShell } from './AdminShell'
+import { ProofPhotos } from './ProofPhotos'
 import { Card, Notice, outline, Pill, solid } from './ui'
 
 type Item = {
@@ -60,11 +61,12 @@ export function AdminTestimonials() {
   }
 
   return (
-    <AdminShell title="Depoimentos">
+    <AdminShell title="Provas sociais">
       <Notice error={error} />
       <div className="grid gap-5">
-        <Card title="No site">
-          {rows.length === 0 && <p className="mt-2 text-navy/75">Nenhum depoimento cadastrado.</p>}
+        <ProofPhotos />
+        <Card title="Frases de alunos">
+          {rows.length === 0 && <p className="mt-2 text-navy/75">Nenhuma frase cadastrada.</p>}
           <ul className="mt-2 divide-y divide-navy/10">
             {rows.map((row) => (
               <li key={row.id} className="py-4">
@@ -81,7 +83,7 @@ export function AdminTestimonials() {
             ))}
           </ul>
         </Card>
-        <Card title="Novo depoimento">
+        <Card title="Nova frase">
           <p className="mt-1 text-sm text-navy/75">Use só depoimento real, de quem autorizou a publicação.</p>
           <form className="mt-3 grid gap-3" onSubmit={(event) => { event.preventDefault(); void save() }}>
             <label className="text-sm font-semibold text-navy">Nome de quem falou
