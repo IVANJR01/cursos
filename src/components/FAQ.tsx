@@ -15,7 +15,7 @@ export function FAQ() {
     {
       q: 'Posso concluir o Ensino Médio?',
       a: institutionReady
-        ? `Com ${OFERTA_MEDIO.idadeMinima} anos ou mais e o Ensino Fundamental concluído, a modalidade é ${settings.authorization_modality}.`
+        ? `Com ${OFERTA_MEDIO.idadeMinima} anos ou mais e o Ensino Fundamental concluído, a modalidade é ${settings.authorization_modality}. O certificado é emitido pela instituição responsável, depois da sua aprovação.`
         : `Com ${OFERTA_MEDIO.idadeMinima} anos ou mais, a equipe orienta sobre os requisitos. A aprovação depende do seu desempenho, e o certificado é emitido pela instituição responsável.`,
     },
     {

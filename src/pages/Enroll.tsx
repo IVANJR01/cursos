@@ -518,6 +518,7 @@ export function Enroll() {
             {!loading && checkoutOpen && session && profile?.role === 'aluno' && !enrollmentId && !needsConfirmation && (
               <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 shadow-card">
                 <p className="text-sm text-navy/75">Conta conectada. Aceite os termos para iniciar a matrícula de {courseTitle}.</p>
+                <p className="text-sm text-navy/75">O certificado é emitido pela instituição de ensino, depois da sua aprovação.</p>
                 <label className="flex items-start gap-2 text-sm text-navy/80">
                   <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
                   <span>
