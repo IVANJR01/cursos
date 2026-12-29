@@ -56,6 +56,7 @@ before(async () => {
   const files = readdirSync(migrations).filter((file) => file.endsWith('.sql')).sort()
   for (const file of files) await db.exec(readFileSync(new URL(file, migrations), 'utf8'))
   // Executar de novo não pode falhar.
+  await db.exec(readFileSync(new URL('20261229010000_fotos_provas.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261228220000_certificado_anexo.sql', migrations), 'utf8'))
   await db.exec(readFileSync(new URL('20261228210000_correcoes_urgentes.sql', migrations), 'utf8'))
 
@@ -174,4 +175,35 @@ test('staff attaches the certificate and only its student reads it', async () =>
 
   await db.query(`update public.enrollments set status = 'reprovada' where id = $1`, [own.enrollment])
   await assert.rejects(attach(admin, own.enrollment, second), /reprovada/)
+})
+
+test('visitors only open proof photos that are published with consent', async () => {
+  const student = await newUser('prova@teste.local')
+  await db.exec('grant select, insert, update, delete on storage.objects to authenticated; grant select on storage.objects to anon')
+  const upload = (uid, name) => as('authenticated', uid, `insert into storage.objects (bucket_id, name) values ('proof-photos', $1)`, [name])
+  const seen = async (role, uid) => [
+    Number((await as(role, uid, 'select count(id) n from public.proof_photos')).n),
+    Number((await as(role, uid, `select count(*) n from storage.objects where bucket_id = 'proof-photos'`)).n),
+  ]
+  const add = (uid, name, consent, published) => as('authenticated', uid,
+    'insert into public.proof_photos (storage_path, consent_granted, is_published) values ($1, $2, $3)', [name, consent, published])
+
+  assert.equal((await one(`select public from storage.buckets where id = 'proof-photos'`)).public, false)
+  await assert.rejects(upload(student, 'a.jpg'), /row-level security/)
+  await assert.rejects(add(student, 'a.jpg', true, true), /row-level security/)
+  await upload(admin, 'a.jpg')
+  await assert.rejects(add(admin, 'a.jpg', false, true), /requires_consent/)
+  await add(admin, 'a.jpg', true, false)
+  assert.deepEqual(await seen('anon', null), [0, 0])
+  assert.deepEqual(await seen('authenticated', student), [0, 0])
+  assert.deepEqual(await seen('authenticated', admin), [1, 1])
+
+  await as('authenticated', admin, 'update public.proof_photos set is_published = true')
+  assert.deepEqual(await seen('anon', null), [1, 1])
+  await assert.rejects(as('anon', null, 'select created_by from public.proof_photos'), /permission denied/)
+  await as('authenticated', student, 'delete from public.proof_photos')
+  await as('authenticated', admin, 'update public.proof_photos set is_published = false')
+  assert.deepEqual(await seen('anon', null), [0, 0])
+  await as('authenticated', admin, 'delete from public.proof_photos')
+  assert.deepEqual(await seen('authenticated', admin), [0, 1])
 })
