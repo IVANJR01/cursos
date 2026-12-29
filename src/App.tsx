@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
+import { LogoLoading } from './components/LogoLoading'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
 import { RequireStaff, RequireStudent } from './auth/guards'
@@ -19,7 +20,7 @@ const AdminArea = lazy(() => import('./pages/AdminArea').then((module) => ({ def
 const StudentArea = lazy(() => import('./pages/StudentArea').then((module) => ({ default: module.StudentArea })))
 
 function AreaFallback() {
-  return <p className="p-10 text-center text-navy/60">Carregando…</p>
+  return <LogoLoading />
 }
 
 export default function App() {

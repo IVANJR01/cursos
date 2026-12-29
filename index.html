@@ -40,11 +40,12 @@
       }, true)
       addEventListener('vite:preloadError', recarregarUmaVez)
     </script>
+    <style>body{margin:0}@keyframes espera{50%{opacity:.6;transform:scale(.96)}}@media (prefers-reduced-motion:reduce){@keyframes espera{}}</style>
   </head>
   <body>
     <div id="root">
       <!-- Aparece enquanto o site carrega, no lugar da tela em branco. O React troca pelo conteúdo. -->
-      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#071426;color:#fff;font:700 20px system-ui,sans-serif">3M CURSOS</div>
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#071426;color:#fff;font:700 20px system-ui,sans-serif"><img src="__LOGO__" alt="3M CURSOS" width="141" height="160" style="animation:espera 1.6s ease-in-out infinite" /></div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

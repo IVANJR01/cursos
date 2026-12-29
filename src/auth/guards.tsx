@@ -1,10 +1,7 @@
+import { LogoLoading } from '../components/LogoLoading'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { PublicShell } from '../pages/PublicShell'
 import { isStaff, useAuth } from './AuthContext'
-
-function Loading() {
-  return <p className="p-10 text-center text-navy/60">Carregando…</p>
-}
 
 /** A equipe não é aluno. Em vez de abrir o painel sem aviso, a página explica qual conta está em uso. */
 function StaffAccountNotice({ email }: { email: string | null }) {
@@ -24,9 +21,9 @@ function StaffAccountNotice({ email }: { email: string | null }) {
 export function RequireStudent() {
   const { ready, session, profile } = useAuth()
   const location = useLocation()
-  if (!ready) return <Loading />
+  if (!ready) return <LogoLoading />
   if (!session) return <Navigate to="/entrar" replace state={{ from: location.pathname }} />
-  if (!profile) return <Loading />
+  if (!profile) return <LogoLoading />
   if (profile.is_active === false) return <Navigate to="/" replace />
   if (isStaff(profile.role)) return <StaffAccountNotice email={profile.email} />
   if (profile.role !== 'aluno') return <Navigate to="/" replace />
@@ -36,9 +33,9 @@ export function RequireStudent() {
 export function RequireStaff() {
   const { ready, session, profile } = useAuth()
   const location = useLocation()
-  if (!ready) return <Loading />
+  if (!ready) return <LogoLoading />
   if (!session) return <Navigate to="/equipe" replace state={{ from: location.pathname }} />
-  if (!profile) return <Loading />
+  if (!profile) return <LogoLoading />
   if (profile.is_active === false || !isStaff(profile.role)) return <Navigate to="/aluno" replace />
   return <Outlet />
 }
