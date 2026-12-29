@@ -23,7 +23,6 @@ const CONSENT_TEXT = 'Autorizo o contato pelo WhatsApp sobre as minhas respostas
 /** Prévia da Vercel sem banco: dá para ver o percurso inteiro sem gravar ninguém. */
 const TEST_BUILD = __VERCEL_PREVIEW__ && !supabaseConfigured
 
-const ENCCEJA_URL = 'https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/encceja'
 const EXAM_STEPS = ['Acompanhe no site do Inep quando abrem as inscrições do Encceja.', 'Faça sua inscrição no site oficial. É gratuita.', 'Passando na prova, peça o certificado ao órgão que você escolher na inscrição.']
 
 const heading = 'text-[1.7rem] font-extrabold leading-tight text-navy outline-none sm:text-4xl focus-visible:ring-0 focus-visible:ring-offset-0'
@@ -88,7 +87,6 @@ function Result({ answers }: { answers: Answers }) {
   // Quem já decidiu se preparar vê só a oferta: menos texto antes do botão.
   const offerOnly = Boolean(checkout) && !examPath
   const steps = examPath ? EXAM_STEPS : offerOnly ? [] : byStage.steps
-  const showExamLink = answers.preparo !== 'preparar' && Boolean(stage)
   const wa = getWhatsAppLink(journeyWhatsAppMessage(answers))
   const objetivo = OBJETIVOS.find((x) => x.id === answers.objetivo)
   const proofs = [...testimonials].sort((a, b) => Number(b.etapa === stage) - Number(a.etapa === stage)).slice(0, 2)
@@ -100,20 +98,13 @@ function Result({ answers }: { answers: Answers }) {
         {objetivo && <p className="mt-2 text-base text-navy/70">Seu objetivo: <strong className="text-navy">{objetivo.frase}</strong>.</p>}
       </div>
 
-      {(steps.length > 0 || showExamLink) && <ol className={`${card} space-y-4`}>
+      {steps.length > 0 && <ol className={`${card} space-y-4`}>
         {steps.map((text, i) => (
           <li key={text} className="flex gap-3 text-base leading-snug text-navy/80">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy text-sm font-extrabold text-sun">{i + 1}</span>
             <span className="pt-1">{text}</span>
           </li>
         ))}
-        {showExamLink && (
-          <li>
-            <a href={ENCCEJA_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackJourneyStep('ver-encceja')} className="btn-dark w-full">
-              Ver o site oficial da prova <ArrowRight className="h-5 w-5" aria-hidden />
-            </a>
-          </li>
-        )}
       </ol>}
 
       {proofs.map((item) => (
